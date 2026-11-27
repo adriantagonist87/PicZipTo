@@ -1,0 +1,2 @@
+3f19e3a5277bcb12548a79be530a84c167d81ab47ddd88bb2a19d7ef707fe542  assets/branding/piczipto-app-icon.png
+095ff114cd9fa7c95d2645b7cc91cfa08d8fc648bf183e8748cda43668169ead  assets/branding/piczipto-readme-setup-logo.png

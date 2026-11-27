@@ -1,0 +1,13 @@
+/.codex-attachments/
+/.gradle/
+/.kotlin/
+/.idea/
+**/build/
+**/.cxx/
+/local.properties
+/.signing/
+/.native-tools/
+*.jks
+*.keystore
+*.iml
+.DS_Store

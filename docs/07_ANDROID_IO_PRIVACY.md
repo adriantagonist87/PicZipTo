@@ -1,0 +1,52 @@
+# PicZipTo: Android-Dateizugriff, Share-Intents, Datenschutz
+
+## Eingabe über Android
+
+- `ACTION_SEND` mit `image/*` via Intent-Filter, `Intent.EXTRA_STREAM` und ggf. `ClipData` lesen.
+- `ACTION_SEND_MULTIPLE` später als gesonderter Arbeitsschritt, Architektur aber vorbereiten.
+- `content://`-URIs via `ContentResolver.openInputStream` oder `openFileDescriptor` lesen; **niemals** ein lokales Dateisystem aus URI-String ableiten.
+- MIME über `ContentResolver.getType` und/oder Inhaltsprüfung bestimmen, nicht ausschließlich anhand Dateiendung.
+- Von einer fremden App übergebene URI-Rechte sind häufig temporär. Falls der Verarbeitungsauftrag längere Zeit benötigt, rechtzeitig kontrolliert in den eigenen Cache kopieren oder persistente Rechte nur bei dafür berechtigten Picker-URIs einholen.
+- Direkter Start per Launcher: Photo Picker oder SAF, ohne Zugriff auf komplette Mediensammlung anzufordern.
+
+## EXIF und GPS
+
+- AndroidX `ExifInterface` aus Datei-Handle/Stream verwenden.
+- `DateTimeOriginal` bevorzugt, Original-Offset nur wenn vorhanden; sonst ursprüngliche lokale Zeit nicht in eine neue Zeitzone erfinden.
+- Android kann Standortmetadaten bei bestimmten Medienzugriffen redigieren. `ACCESS_MEDIA_LOCATION` nur nach konkreter Prüfung und situationsbezogen erfragen, falls für das Original-GPS notwendig und technisch zulässig.
+- Manche geteilten Fotos haben durch Quell-App entfernte EXIF-Daten. Das korrekt als `nicht vorhanden` darstellen, nicht über Geräte-GPS ersetzen.
+- Koordinaten und Aufnahmezeit sind potenziell personenbezogen. Sichtbare GPS-Stempel sind standardmäßig optional abschaltbar.
+
+## Verarbeitung und temporäre Dateien
+
+- Kopien in app-internem Cache mit nicht erratbaren Dateinamen und kontrolliertem Lebenszyklus.
+- Cache nach sicherem Zeitpunkt bereinigen, aber geteiltes Ergebnis nicht sofort nach Start des Sharesheets löschen.
+- Keine Originalbilder ändern, auch nicht im Fall von Abbruch oder Ausnahme.
+- Fehler und Speicherknappheit behandeln; keine stillen Teil-Dateien als gültiges JPG übermitteln.
+- Bei großen Dateien Speicherverbrauch durch Downsampling und begrenzte parallele Arbeit kontrollieren.
+
+## Export
+
+- `Speichern`: `MediaStore` mit Dateinamenkonfliktbehandlung und geeignetem Ziel wie `Pictures/PicZipTo`, keine unnötigen globalen Speicherrechte.
+- `Teilen`: natives `Intent.ACTION_SEND` mit MIME `image/jpeg`, `content://`-URI aus `FileProvider` oder geeignetem MediaStore, temporäres Leserecht `FLAG_GRANT_READ_URI_PERMISSION` und korrekt gesetztes `ClipData`/`EXTRA_STREAM`.
+- `Intent.createChooser` bzw. Android Sharesheet, keine eigenen inoffiziellen E-Mail-/Messenger-Schnittstellen.
+- Die finale JPEG-Datei muss zu der beworbenen MIME-Angabe passen.
+- Ohne explizite spätere Option standardmäßig keine EXIF-Rückschreibung in Exportbilder. Sichtbarer Stempel bleibt selbstverständlich enthalten.
+
+## Sicherheits- und Datenschutzregeln
+
+- Keine Runtime-Internetberechtigung, keine Analytics, keine Fremdserver, keine Kontenanmeldung.
+- Kein automatischer Upload, keine Hintergrund-Synchronisation, keine automatisch gesammelten Bildbestände.
+- Keine echten GPS-Werte, Bildinhalte oder privaten Pfade in Logcat, Crashreports oder Test-Repositories protokollieren.
+- Keine API-Schlüssel, Passwörter oder Signing-Keys committen.
+- Ein Debug-Build ist keine Play-Store-Veröffentlichung. Release-Signing erst nach konkreter Benutzerfreigabe einrichten.
+- Keine unnötigen `exported=true`-Komponenten. Für Share-Receiver erforderliche Intent-Filter korrekt eingrenzen und Content-Provider sicher konfigurieren.
+
+## Testfälle
+
+- URI aus Galerie-App und Files/SAF, URI ohne realen Dateipfad, URI ohne dauerhaftes Leserecht.
+- Externer Content Provider meldet unerwartete MIME oder Dateigröße.
+- Share an zwei E-Mail-/Messenger-Apps, temporäre Rechte bei App-Wechsel überprüfen.
+- Exportdatei bleibt bei späterer Ansicht gültig, auch wenn PicZipTo in Hintergrund geht.
+- GPS-Rückgabe mit/ohne Standortfreigabe und aus Quelle ohne EXIF.
+- Cachebereinigung, Abbruch, Speicherknappheit, doppelter Dateiname.
