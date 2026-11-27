@@ -34,7 +34,7 @@ fun shortBytes(value: Long): String = if (value >= 1_000_000) String.format(Loca
     else String.format(Locale.GERMANY, "%.1f KB", value / 1000.0)
 
 @Composable fun Workspace(model: EditorModel, share: () -> Unit) {
-    var editing by rememberSaveable { mutableStateOf(false) }
+    var editing by rememberSaveable(model.openSequence) { mutableStateOf(false) }
     val choose = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { if (it != null) model.open(it) }
     val pick = { choose.launch(arrayOf("image/jpeg", "image/heic", "image/heif")); Unit }
     BackHandler(editing || model.photo != null || model.busy) {
@@ -46,56 +46,59 @@ fun shortBytes(value: Long): String = if (value >= 1_000_000) String.format(Loca
                 Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Image(painterResource(R.drawable.brand_header), stringResource(R.string.app_name), Modifier.width(150.dp).height(43.dp))
-                    TextButton(onClick = { editing = !editing }, enabled = !model.busy) { Text(if (editing) "Schließen" else "Einstellungen") }
+                    TextButton(onClick = { editing = !editing }, enabled = !model.busy) { Text(stringResource(if (editing) R.string.close else R.string.settings)) }
                 }
             }
             if (editing) {
-                Settings(model.profile, { model.applyProfile(it); editing = false })
+                Settings(model) { editing = false }
             } else {
                 val result = model.result
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     if (result == null && !model.busy) {
                         Panel {
-                            Text("Foto vorbereiten", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                            Text("Ein JPG oder HEIC auswählen oder in der Galerie über „Teilen“ an PicZipTo senden.")
+                            Text(stringResource(R.string.prepare_photo), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.home_help))
                             Button(onClick = pick, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.pick_photo)) }
                         }
                     }
                     if (model.busy) Panel {
                         LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                        Text("Foto wird verarbeitet …")
-                        TextButton(onClick = model::cancel) { Text("Abbrechen") }
+                        Text(stringResource(R.string.processing))
+                        TextButton(onClick = model::cancel) { Text(stringResource(R.string.cancel)) }
                     }
                     if (result != null) {
-                        Text("JPG-Vorschau", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                        Image(result.preview.asImageBitmap(), "Fertiges JPG", Modifier.fillMaxWidth().heightIn(max = 440.dp)
-                            .aspectRatio(result.preview.width.toFloat() / result.preview.height))
+                        Text(stringResource(R.string.preview), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                        var detail by remember(result) { mutableStateOf(false) }
+                        if (detail) DetailView(result) { detail = false }
+                        Image(result.preview.asImageBitmap(), stringResource(R.string.output_image), Modifier.fillMaxWidth().heightIn(max = 440.dp)
+                            .aspectRatio(result.preview.width.toFloat() / result.preview.height).clickable(onClickLabel = stringResource(R.string.open_detail)) { detail = true })
                         Panel {
                             Text(shortBytes(result.originalBytes) + " → " + shortBytes(result.file.length()), style = MaterialTheme.typography.titleLarge)
                             val change = 100.0 * (1 - result.file.length().toDouble() / result.originalBytes)
                             Text(String.format(Locale.GERMANY, "%.1f %% %s", kotlin.math.abs(change), if (change < 0) "größer" else "kleiner"))
                             Text("${result.original.width} × ${result.original.height} → ${result.size.width} × ${result.size.height} px")
-                            Text("${result.encoder} · Q ${result.quality} · ${number(result.millis)} ms")
-                            if (!result.targetMet) Text("Zielgröße mit der gewählten Mindestqualität nicht erreichbar.", color = MaterialTheme.colorScheme.error)
+                            Text("${result.encoder} · Q ${result.quality} · ${number(result.millis)} ms · ${result.attempts}×")
+                            if (!result.targetMet) Text(stringResource(R.string.target_missed), color = MaterialTheme.colorScheme.error)
                             Text("${number(result.originalBytes)} → ${number(result.file.length())} Byte", style = MaterialTheme.typography.bodySmall)
                         }
                         val meta = model.photo?.metadata
                         Text(listOf(if (meta?.captured == null) "Aufnahmezeit fehlt" else meta.date + " " + meta.time,
                             if (meta?.gps.isNullOrBlank()) "GPS fehlt" else "GPS vorhanden").joinToString(" · "))
-                        TextButton(onClick = pick) { Text("Anderes Foto auswählen") }
+                        TextButton(onClick = pick) { Text(stringResource(R.string.pick_another)) }
                     }
                     if (result == null && !model.busy) Panel {
-                        Text("Aktives Profil", style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.active_profile), style = MaterialTheme.typography.titleMedium)
                         Text(profileSummary(model.profile))
-                        TextButton(onClick = { editing = true }) { Text("Profil bearbeiten") }
+                        TextButton(onClick = { editing = true }) { Text(stringResource(R.string.edit_profile)) }
                     }
-                    model.message?.let { Text(it, modifier = Modifier.padding(4.dp), fontWeight = FontWeight.SemiBold) }
+
                 }
+                model.message?.let { Text(it, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp), fontWeight = FontWeight.SemiBold) }
                 if (result != null) Surface(shadowElevation = 3.dp) {
                     Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        OutlinedButton(onClick = model::save, enabled = !model.saving, modifier = Modifier.weight(1f)) { Text("Speichern") }
-                        Button(onClick = share, modifier = Modifier.weight(1f)) { Text("Teilen") }
+                        OutlinedButton(onClick = model::save, enabled = !model.saving, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.save)) }
+                        Button(onClick = share, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.share)) }
                     }
                 }
             }
@@ -109,7 +112,7 @@ fun shortBytes(value: Long): String = if (value >= 1_000_000) String.format(Loca
     }
 }
 
-fun profileSummary(p: Profile) = (if (p.edge == 0) "Originalgröße" else "${p.edge} px") + " · JPEG-Qualität " + p.quality
+fun profileSummary(p: Profile) = p.name + " · " + (if (p.edge == 0) "Originalgröße" else "${p.edge} px") + (if (p.targetBytes > 0) " · Ziel " + shortBytes(p.targetBytes) else " · Q " + p.quality)
 
 @Composable fun Toggle(label: String, value: Boolean, change: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
@@ -117,9 +120,9 @@ fun profileSummary(p: Profile) = (if (p.edge == 0) "Originalgröße" else "${p.e
         Switch(checked = value, onCheckedChange = change, modifier = Modifier.semanticsLabel(label))
     }
 }
-private fun Modifier.semanticsLabel(label: String): Modifier = this.then(Modifier.semantics { contentDescription = label })
+fun Modifier.semanticsLabel(label: String): Modifier = this.then(Modifier.semantics { contentDescription = label })
 
-@Composable fun <T> Choice(label: String, options: List<T>, current: T, display: (T) -> String, select: (T) -> Unit) {
+@Composable fun <T> Choice(label: String, options: List<T>, current: T, display: @Composable (T) -> String, select: (T) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Column {
         Text(label, style = MaterialTheme.typography.labelLarge)
@@ -129,26 +132,5 @@ private fun Modifier.semanticsLabel(label: String): Modifier = this.then(Modifie
                 options.forEach { option -> DropdownMenuItem(text = { Text(display(option)) }, onClick = { open = false; select(option) }) }
             }
         }
-    }
-}
-
-@Composable fun Settings(initial: Profile, apply: (Profile) -> Unit) {
-    var draft by remember(initial) { mutableStateOf(initial) }
-    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("Einstellungen", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        Panel {
-            Choice("Maximale Bildkante", listOf(1280, 1600, 2048, 2560, 3840, 0), draft.edge,
-                { if (it == 0) "Originalgröße" else "$it px" }) { draft = draft.copy(edge = it) }
-            Text("JPEG-Qualität · ${draft.quality}")
-            Slider(draft.quality.toFloat(), { draft = draft.copy(quality = it.toInt()) }, valueRange = 40f..100f,
-                modifier = Modifier.semanticsLabel("JPEG-Qualität"))
-        }
-        Panel {
-            Toggle("Aufnahmedatum", draft.date) { draft = draft.copy(date = it) }
-            Toggle("Uhrzeit", draft.time) { draft = draft.copy(time = it) }
-            Toggle("GPS im Bild", draft.gps) { draft = draft.copy(gps = it) }
-            Text("Sichtbare Koordinaten bleiben im JPG. EXIF-Daten werden beim Export entfernt.")
-        }
-        Button(onClick = { apply(draft) }, modifier = Modifier.fillMaxWidth()) { Text("Übernehmen") }
     }
 }

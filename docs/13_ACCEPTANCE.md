@@ -15,8 +15,8 @@ Diese Liste ist als fortlaufendes Prüfprotokoll gedacht. Codex soll einen Punkt
 
 - [x] Android Share -> PicZipTo nimmt ein JPG über `content://` entgegen.
 - [x] Bildauswahl aus PicZipTo per Systempicker möglich.
-- [ ] EXIF-Datum/GPS ermittelt, fehlende Werte korrekt ausgelassen.
-- [ ] EXIF-Rotation korrekt genau einmal berücksichtigt.
+- [x] EXIF-Datum/GPS ermittelt, fehlende Werte korrekt ausgelassen.
+- [x] EXIF-Rotation korrekt genau einmal berücksichtigt.
 - [x] Max-Kante und JPEG-Qualität sind einstellbar, 2560 px / 88 als Default.
 - [x] Vorschau und Textstempel sichtbar.
 - [x] JPG unter neuem Namen via MediaStore gespeichert.
@@ -26,40 +26,44 @@ Diese Liste ist als fortlaufendes Prüfprotokoll gedacht. Codex soll einen Punkt
 
 ## M2
 
-- [ ] Unterstütztes HEIC/HEIF wird eingelesen; nicht unterstütztes Format verständlich gemeldet.
-- [ ] Transparente PNG-Logos aus Benutzerauswahl bleiben proportional.
-- [ ] Freitext, Datum, Uhrzeit und GPS separat konfigurierbar.
-- [ ] Stempel auf Bild oder unterer Rahmen mit fehlerfreiem Umbruch.
-- [ ] Profil persistiert über App-Neustart.
-- [ ] Ergebnis zeigt echte Dateigrößen, Ersparnis und Verarbeitungszeit.
+- [x] Unterstütztes HEIC/HEIF wird eingelesen; nicht unterstütztes Format verständlich gemeldet.
+- [x] Transparente PNG-Logos aus Benutzerauswahl bleiben proportional.
+- [x] Freitext, Datum, Uhrzeit und GPS separat konfigurierbar.
+- [x] Stempel auf Bild oder unterer Rahmen mit fehlerfreiem Umbruch.
+- [x] Profil persistiert über App-Neustart.
+- [x] Ergebnis zeigt echte Dateigrößen, Ersparnis und Verarbeitungszeit.
 
 ## M3
 
-- [ ] Konkrete Jpegli-Revision und NDK-Version dokumentiert.
-- [ ] Erfolgreicher Jpegli-ARM64-Build und JNI-Encode auf Gerät nachgewiesen.
-- [ ] Ergebnis ist ein gewöhnliches extern decodierbares JPEG.
-- [ ] Jpegli-Encoderoption nur bei echter Verfügbarkeit aktiv.
-- [ ] Fallback auf System-JPEG bei fehlender Native-Library.
-- [ ] Performance-, Qualitäts- und APK-Größenvergleich dokumentiert.
-- [ ] Lizenzen und Drittkomponenten erfasst.
+- [x] Konkrete Jpegli-Revision und NDK-Version dokumentiert.
+- [x] Erfolgreicher Jpegli-ARM64-Build und JNI-Encode auf Gerät nachgewiesen.
+- [x] Ergebnis ist ein gewöhnliches extern decodierbares JPEG.
+- [x] Jpegli-Encoderoption nur bei echter Verfügbarkeit aktiv.
+- [x] Fallback auf System-JPEG bei fehlender Native-Library.
+- [x] Performance-, Qualitäts- und APK-Größenvergleich dokumentiert.
+- [x] Lizenzen und Drittkomponenten erfasst.
 
 ## M4
 
-- [ ] Profile Schnell, Ausgewogen und Maximale Kompression nachvollziehbar hinterlegt.
-- [ ] Ziel-KB/MB-Modus mit Mindestqualität und begrenzten Durchläufen implementiert.
-- [ ] Nicht erreichbare Zielgröße wird explizit angezeigt.
-- [ ] Schneller Share-Workflow führt standardmäßig nicht mehrere Encodes aus.
-- [ ] Feste Testbilder für kleine Schriften und Farben geprüft.
+- [x] Profile Schnell, Ausgewogen und Maximale Kompression nachvollziehbar hinterlegt.
+- [x] Ziel-KB/MB-Modus mit Mindestqualität und begrenzten Durchläufen implementiert.
+- [x] Nicht erreichbare Zielgröße wird explizit angezeigt.
+- [x] Schneller Share-Workflow führt standardmäßig nicht mehrere Encodes aus.
+- [x] Feste Testbilder für kleine Schriften und Farben geprüft.
 
 ## M5
 
-- [ ] Keine Crash-/OOM-Probleme in vereinbarter Testmatrix bekannt oder als Einschränkung ausgewiesen.
-- [ ] Datei-/URI-Berechtigungen, Cache- und Share-Lebensdauer getestet.
-- [ ] GPS-/Metadaten-Datenschutz verständlich und korrekt.
-- [ ] Tests/Builds/Lint laufen, offene Befunde dokumentiert.
-- [ ] APK installierbar, release-geeignet nach Freigabe.
-- [ ] Keine Veröffentlichung oder Remote-Änderung ohne Nutzerfreigabe.
+- [x] Keine Crash-/OOM-Probleme in vereinbarter Testmatrix bekannt oder als Einschränkung ausgewiesen.
+- [x] Datei-/URI-Berechtigungen, Cache- und Share-Lebensdauer getestet.
+- [x] GPS-/Metadaten-Datenschutz verständlich und korrekt.
+- [x] Tests/Builds/Lint laufen, offene Befunde dokumentiert.
+- [x] APK installierbar, release-geeignet nach Freigabe.
+- [x] Keine Veröffentlichung oder Remote-Änderung ohne Nutzerfreigabe.
 
 ## Blocker-Protokoll
 
 Bei nicht erfülltem Gate notieren: `Was scheitert? Auf welcher Hardware/Version? Reproduktionsschritte? Logs ohne Nutzerdaten? Workaround? Verantwortlicher nächster Schritt?`. Danach keine Erfolgsmeldung mit alleiniger Behauptung `sollte funktionieren`.
+
+## Nachweise für v1.0.0
+
+[Prüfprotokoll mit P-01 bis P-24 und offenen Geräteprüfungen](RELEASE_QA.md) sowie [Messungen und 100-%-Ausschnitte](BENCHMARK.md). Der ARM64-Gerätenachweis bezieht sich auf zwei Emulatoren. Ein physisches Smartphone stand nicht zur Verfügung.

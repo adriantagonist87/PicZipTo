@@ -8,12 +8,11 @@ import android.net.Uri
 import android.provider.MediaStore
 import androidx.core.content.FileProvider
 import java.io.File
-import java.util.UUID
 
 fun saveJpeg(context: Context, file: File): Uri {
     val resolver = context.contentResolver
     val values = ContentValues().apply {
-        put(MediaStore.Images.Media.DISPLAY_NAME, "PicZipTo-" + UUID.randomUUID() + ".jpg")
+        put(MediaStore.Images.Media.DISPLAY_NAME, file.name)
         put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
         put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/PicZipTo")
         put(MediaStore.Images.Media.IS_PENDING, 1)
@@ -32,6 +31,7 @@ fun saveJpeg(context: Context, file: File): Uri {
 }
 
 fun shareJpeg(context: Context, file: File): Intent {
+    file.setLastModified(System.currentTimeMillis())
     val uri = FileProvider.getUriForFile(context, context.packageName + ".exports", file)
     return Intent(Intent.ACTION_SEND).apply {
         type = "image/jpeg"
@@ -43,7 +43,7 @@ fun shareJpeg(context: Context, file: File): Intent {
 
 fun pruneCache(context: Context) {
     val cutoff = System.currentTimeMillis() - 48L * 60 * 60 * 1000
-    for (name in listOf("sources", "exports")) {
+    for (name in listOf("sources", "exports", "scratch")) {
         File(context.cacheDir, name).listFiles()?.filter { it.isFile && it.lastModified() < cutoff }?.forEach { it.delete() }
     }
 }

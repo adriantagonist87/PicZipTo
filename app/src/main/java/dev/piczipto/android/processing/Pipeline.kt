@@ -4,7 +4,9 @@ import android.content.Context
 import android.graphics.*
 import android.os.SystemClock
 import dev.piczipto.android.importphoto.SourcePhoto
-import dev.piczipto.android.processing.codec.AndroidJpeg
+import dev.piczipto.android.processing.codec.*
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import dev.piczipto.android.profile.Profile
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -23,44 +25,33 @@ fun memoryCheck(width: Int, height: Int) {
 
 suspend fun process(context: Context, source: SourcePhoto, profile: Profile): ResultPhoto {
     val start = SystemClock.elapsedRealtime()
-    var original = Dimensions(1, 1)
-    val bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(source.file)) { decoder, info, _ ->
-        require(info.mimeType in setOf("image/jpeg", "image/heic", "image/heif")) { "Bitte ein JPG oder unterstütztes HEIC/HEIF wählen." }
-        original = Dimensions(info.size.width, info.size.height)
-        val fit = original.fit(profile.edge)
-        memoryCheck(fit.width, fit.height)
-        decoder.setTargetSize(fit.width, fit.height)
-        decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-        decoder.setTargetColorSpace(ColorSpace.get(ColorSpace.Named.SRGB))
-        decoder.isMutableRequired = true
-    }
+    val rendered = renderPhoto(context, source, profile)
+    val bitmap = rendered.bitmap
     val dir = File(context.cacheDir, "exports").apply { mkdirs() }
-    val file = File.createTempFile("PicZipTo-", ".jpg", dir)
+    val prefix = profile.outputName.trim().filter { it.isLetterOrDigit() || it in " _-" }.take(48).trim().ifEmpty { "PicZipTo" }
+    val file = File.createTempFile(prefix + "-Foto-", ".jpg", dir)
+    val trial = File.createTempFile("trial-", ".tmp", File(context.cacheDir, "scratch").apply { mkdirs() })
     try {
         currentCoroutineContext().ensureActive()
-        val line = with(source.metadata) { listOf(date.takeIf { profile.date }, time.takeIf { profile.time },
-            gps.takeIf { profile.gps }).filterNot { it.isNullOrBlank() }.joinToString("  ") }
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = (bitmap.width / 38f).coerceAtLeast(1f) }
-        if (line.isNotEmpty()) {
-            val canvas = Canvas(bitmap)
-            val pad = paint.textSize * .4f
-            paint.color = 0xbb192821.toInt()
-            canvas.drawRect(0f, bitmap.height - paint.textSize - 2 * pad, paint.measureText(line) + 2 * pad, bitmap.height.toFloat(), paint)
-            paint.color = Color.WHITE
-            canvas.drawText(line, pad, bitmap.height - pad, paint)
-        }
         val size = Dimensions(bitmap.width, bitmap.height)
-        AndroidJpeg.encode(bitmap, profile.quality, file)
+        val encoder = selectEncoder(profile.native, profile.native && Jpegli.available)
+        val choice = chooseQuality(profile.quality, profile.minimum, profile.targetBytes, { quality ->
+            currentCoroutineContext().ensureActive()
+            encoder.encode(bitmap, quality, trial)
+            currentCoroutineContext().ensureActive()
+            trial.length()
+        }, { Files.move(trial.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING) })
         currentCoroutineContext().ensureActive()
         val preview = ImageDecoder.decodeBitmap(ImageDecoder.createSource(file)) { decoder, info, _ ->
             val fit = Dimensions(info.size.width, info.size.height).fit(1440)
             decoder.setTargetSize(fit.width, fit.height)
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
         }
-        return ResultPhoto(file, preview, original, size, source.file.length(), SystemClock.elapsedRealtime() - start,
-            AndroidJpeg.label, profile.quality)
+        return ResultPhoto(file, preview, rendered.original, size, source.file.length(), SystemClock.elapsedRealtime() - start,
+            if (profile.native && encoder === AndroidJpeg) "Android-JPEG (Fallback)" else encoder.label,
+            choice.quality, choice.targetMet, choice.attempts)
     } catch (error: Throwable) {
         file.delete()
         throw error
-    } finally { bitmap.recycle() }
+    } finally { trial.delete(); bitmap.recycle() }
 }

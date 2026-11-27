@@ -13,6 +13,28 @@ android {
         versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
+    val keyFile = rootProject.file(".signing/piczipto.p12")
+    val passwordFile = rootProject.file(".signing/password")
+    if (keyFile.isFile && passwordFile.isFile) {
+        signingConfigs.create("localRelease") {
+            storeFile = keyFile
+            storePassword = passwordFile.readText().trim()
+            keyAlias = "piczipto"
+            keyPassword = storePassword
+        }
+    }
+    if (providers.gradleProperty("systemJpegOnly").orNull == "true") {
+        packaging.jniLibs.excludes.add("**/libpiczipto_encoder.so")
+    }
+    buildTypes {
+        debug { applicationIdSuffix = ".debug" }
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            signingConfig = signingConfigs.findByName("localRelease")
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

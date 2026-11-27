@@ -1,4 +1,69 @@
 <resources>
     <string name="app_name">PicZipTo</string>
     <string name="pick_photo">Foto auswählen</string>
+    <string name="profile_name">Profilname</string>
+    <string name="confirm">Bestätigen</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="edit_profile">Profil bearbeiten</string>
+    <string name="profile">Profil</string>
+    <string name="duplicate">Duplizieren</string>
+    <string name="rename">Umbenennen</string>
+    <string name="reset">Zurücksetzen</string>
+    <string name="compression">Kompression</string>
+    <string name="max_edge">Maximale Bildkante</string>
+    <string name="encoder">Encoder</string>
+    <string name="encoder_fallback">Android-JPEG · Jpegli ist auf dieser Gerätearchitektur nicht verfügbar.</string>
+    <string name="method">Verfahren</string>
+    <string name="unit">Einheit</string>
+    <string name="target_help">1 KB bis 100 MB · maximal acht Versuche</string>
+    <string name="min_quality">Mindestqualität</string>
+    <string name="stamp_frame">Stempel und Rahmen</string>
+    <string name="placement">Platzierung</string>
+    <string name="alignment">Ausrichtung</string>
+    <string name="capture_date">Aufnahmedatum</string>
+    <string name="capture_time">Uhrzeit</string>
+    <string name="visible_gps">GPS im Bild</string>
+    <string name="gps_notice">Sichtbare Koordinaten bleiben im JPG. EXIF-Daten werden beim Export entfernt.</string>
+    <string name="custom_text">Eigener Text</string>
+    <string name="stamp_template">Stempelvorlage</string>
+    <string name="template_tokens">{date}  {time}  {datetime}  {gps}  {latitude}  {longitude}  {filename}  {cameraMake}  {cameraModel}  {text}</string>
+    <string name="remove_logo">Logo entfernen</string>
+    <string name="logo_width" formatted="false">Logobreite (%)</string>
+    <string name="colors">Farben</string>
+    <string name="font_size" formatted="false">Schriftgröße (%)</string>
+    <string name="padding" formatted="false">Innenabstand (%)</string>
+    <string name="opacity" formatted="false">Deckkraft (%)</string>
+    <string name="sdr_notice">Ausgabe als SDR-JPG in sRGB. Erweiterte Farbräume und HDR werden auf den SDR-Bildinhalt reduziert.</string>
+    <string name="apply">Übernehmen</string>
+    <string name="detail_100" formatted="false">Detailansicht · 100 %</string>
+    <string name="drag_detail">Zum Verschieben über das Bild streichen.</string>
+    <string name="close">Schließen</string>
+    <string name="prepare_photo">Foto vorbereiten</string>
+    <string name="home_help">Ein JPG oder HEIC auswählen oder in der Galerie über „Teilen“ an PicZipTo senden.</string>
+    <string name="processing">Foto wird verarbeitet …</string>
+    <string name="preview">JPG-Vorschau</string>
+    <string name="target_missed">Zielgröße mit der gewählten Mindestqualität nicht erreichbar.</string>
+    <string name="pick_another">Anderes Foto auswählen</string>
+    <string name="active_profile">Aktives Profil</string>
+    <string name="save">Speichern</string>
+    <string name="share">Teilen</string>
+    <string name="settings">Einstellungen</string>
+    <string name="pick_logo">PNG-Logo auswählen</string>
+    <string name="replace_logo">PNG-Logo ersetzen</string>
+    <string name="jpegli_quality">Jpegli-Qualität</string>
+    <string name="jpeg_quality">JPEG-Qualität</string>
+    <string name="original_size">Originalgröße</string>
+    <string name="target_size">Ziel-Dateigröße</string>
+    <string name="manual_quality">Manuelle Qualität</string>
+    <string name="light_stamp">Dunkle Schrift auf Weiß</string>
+    <string name="dark_stamp">Weiße Schrift auf Dunkelgrün</string>
+    <string name="stamp_preview">Stempelvorschau</string>
+    <string name="detail_image">JPG-Ausschnitt</string>
+    <string name="output_image">Fertiges JPG</string>
+    <string name="open_detail">Detailansicht öffnen</string>
+    <string name="export_label">JPG-Export</string>
+    <string name="output_name">Dateinamen-Präfix</string>
+    <string name="output_destination">Speicherort: Pictures/PicZipTo. Jedes JPG erhält einen eindeutigen Namen.</string>
+    <string name="detail_loading">Bildausschnitt wird geladen …</string>
+    <string name="detail_unavailable">Das temporäre JPG ist nicht mehr verfügbar. Bitte das Foto erneut verarbeiten.</string>
 </resources>

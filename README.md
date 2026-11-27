@@ -1,5 +1,43 @@
 ![PicZipTo – Resize. Watermark. Share.](assets/branding/piczipto-readme-setup-logo.png)
 
-# PicZipTo
+# PicZipTo für Android
 
-Native Android-App zur lokalen Aufbereitung von Baustellen- und Dokumentationsfotos. Projekt in Android Studio öffnen oder mit `./gradlew assembleDebug testDebugUnitTest lintDebug` bauen und prüfen. Für die Gerätetests einen Android-Emulator starten und `./gradlew connectedDebugAndroidTest` ausführen. Mindestversion Android 10 (API 29).
+PicZipTo verkleinert JPG- und HEIC-Fotos für Dokumentation, E-Mail und Messenger. Die Verarbeitung läuft auf dem Gerät. Die App benötigt Android 10 oder neuer.
+
+## Installieren und verwenden
+
+1. Im [aktuellen GitHub-Release](https://github.com/adriantagonist87/PicZipTo/releases/latest) die APK herunterladen und auf Android öffnen. Android fragt bei Bedarf nach der Installationsfreigabe für die verwendete Quelle.
+2. In der Galerie ein Foto über **Teilen → PicZipTo** öffnen oder in der App **Foto auswählen** antippen.
+3. Das zuletzt verwendete Profil wird automatisch angewendet. Die Vorschau zeigt das fertige JPG. Antippen öffnet einen verschiebbaren 100-%-Ausschnitt.
+4. **Speichern** legt eine neue Datei in `Pictures/PicZipTo` an. **Teilen** übergibt das fertige JPG über das Android-Teilen-Menü an eine andere App.
+
+## Profile und Bildausgabe
+
+| Profil bei Auslieferung | Fotokante | Encoder | Qualität |
+| --- | ---: | --- | ---: |
+| Schnell | 2560 px | Android-JPEG | 88 |
+| Ausgewogen | 2560 px | Jpegli auf ARM64 | 85 |
+| Maximale Kompression | 2048 px | Jpegli auf ARM64 | 78 |
+| Benutzerdefiniert | 2560 px | Android-JPEG | 88 |
+
+Unter **Einstellungen** lassen sich Profile anpassen, duplizieren und zurücksetzen. Eigene Profile können umbenannt werden. **Übernehmen** speichert die Einstellungen. Die gewählte Bildkante begrenzt das Foto, eine Beschriftungsleiste kommt zur Höhe hinzu. Kleine Fotos behalten ihre Auflösung.
+
+Im manuellen Modus genügt ein Encode. Im Zielgrößenmodus sind 1 KB bis 100 MB zulässig, dezimal gerechnet. Die App misst bis zu acht JPEG-Kandidaten und wählt die höchste passende getestete Qualität. Die Mindestqualität und Auflösung bleiben wirksam. Ein unerreichbares Ziel wird mit der tatsächlichen Ergebnisgröße angezeigt. Auf Geräten ohne Jpegli übernimmt Android-JPEG. Die Ergebnisansicht nennt den verwendeten Encoder.
+
+**Stempel** können Aufnahmedatum, Uhrzeit, GPS, Dateinamen, Kameradaten, Freitext und ein eigenes transparentes PNG enthalten. Zur Auswahl stehen vier Ecken oder eine zusätzliche Beschriftungsleiste. Fehlende Metadaten werden ausgelassen. GPS ist ab Werk ausgeschaltet. Sichtbar eingebrannte Koordinaten bleiben in den Bildpixeln. Eingabe-EXIF wird beim Export verworfen. Der Export verwendet SDR/sRGB. HEIC-Unterstützung hängt vom Systemdecoder ab.
+
+## Bauen und prüfen
+
+Den Projektordner in Android Studio öffnen. Der Release wurde mit JBR 25.0.4, Gradle 9.6.0, Android Gradle Plugin 9.5.2, Kotlin/Compose-Plugin 2.2.10, Compose BOM 2026.02.01, Compile-/Target-SDK 37 und Build Tools 36.0.0 gebaut. Die kompatiblen Bibliotheksversionen stehen in `app/build.gradle.kts`.
+
+```sh
+./gradlew assembleDebug testDebugUnitTest lintDebug
+./gradlew connectedDebugAndroidTest
+./gradlew assembleRelease
+```
+
+Debug und Release können nebeneinander installiert werden. Die Release-ID lautet `dev.piczipto.android`, die Debug-ID `dev.piczipto.android.debug`. Gradle schreibt APKs nach `app/build/outputs/apk/`. Zum Signieren verwendet der Projektbesitzer den lokalen PKCS12-Schlüssel `.signing/piczipto.p12`, Alias `piczipto`, und die lokale Passwortdatei `.signing/password`. Beide Dateien müssen für spätere Updates gesichert werden. Ein frischer Checkout ohne Schlüssel erzeugt eine unsignierte Release-APK.
+
+Die geprüfte ARM64-Bibliothek liegt im Repository. Für einen Neubau aus den gepinnten Quellen siehe [Native-Build und Lizenzen](docs/NATIVE_BUILD.md). Der Java-/Kotlin-Build benötigt dafür keinen NDK-Download.
+
+[Abnahme und Gerätematrix](docs/RELEASE_QA.md) · [Encoder-Messungen](docs/BENCHMARK.md) · [Projektstatus](PROJECT_STATUS.md)

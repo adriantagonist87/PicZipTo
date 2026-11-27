@@ -87,3 +87,7 @@ Gate: Prüfliste `docs/13_ACCEPTANCE.md` für die gewählte Version erfüllt ode
 ## Durchlauf M0/M1
 
 Debug-Build, Unit-Tests und Lint erfolgreich. Import per ACTION_SEND, Vorschau, MediaStore und Sharesheet auf API 34 mit synthetischem JPG geprüft. Weitere Prüfungen im Abnahmeprotokoll.
+
+## Durchlauf M2 bis M5
+
+Editor und HEIC, Jpegli auf ARM64, Zielgrößensuche und Release-Prüfung wurden in dieser Reihenfolge bearbeitet. Die Ergebnisse und Grenzen sind im [Release-Protokoll](RELEASE_QA.md) und in den [Encoder-Messungen](BENCHMARK.md) erfasst.

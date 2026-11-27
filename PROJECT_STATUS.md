@@ -1,14 +1,12 @@
-# PicZipTo: Entwicklungsstand
+# PicZipTo 1.0.0
 
-M0/M1 auf API 34 geprüft. Debug-Build auf API 34 und 37 installiert.
-
-| Meilenstein | Status | Nachweis |
+| Meilenstein | Ergebnis | Nachweis |
 | --- | --- | --- |
-| M0 Projekt/Branding | Build, Unit-Tests und Lint erfolgreich | Nachweis in `docs/13_ACCEPTANCE.md` |
-| M1 Teilen/JPG/EXIF | Build, Unit-Tests und Lint erfolgreich | Nachweis in `docs/13_ACCEPTANCE.md` |
-| M2 HEIC/Editor/Profile | Nicht begonnen | Offene Punkte in `docs/13_ACCEPTANCE.md` |
-| M3 Jpegli ARM64 | Nicht begonnen | Offene Punkte in `docs/13_ACCEPTANCE.md` |
-| M4 Zielgröße/Benchmarks | Nicht begonnen | Offene Punkte in `docs/13_ACCEPTANCE.md` |
-| M5 QA/Release-Kandidat | Nicht begonnen | Offene Punkte in `docs/13_ACCEPTANCE.md` |
+| M0 · Android und Branding | Natives Projekt mit verifizierten PNG-Mastern, Launcher-Icon, Compose und Material 3 | [Build-Anleitung](README.md) |
+| M1 · JPG-Schnellworkflow | Share-Eingang, EXIF, Skalierung, Stempel, MediaStore und Weiterteilen auf Emulator geprüft | [Abnahme](docs/RELEASE_QA.md) |
+| M2 · Editor und Profile | HEIC, Benutzer-PNG, Platzhalter, Overlay/Leiste, Profilverwaltung, Live-Vorschau und 100-%-Ansicht | [Anforderungsmatrix](docs/RELEASE_QA.md) |
+| M3 · Jpegli | ARM64 selbst gebaut und auf Android 14 und 17 gemessen. System-Fallback separat geprüft | [Native-Build](docs/NATIVE_BUILD.md) · [Messungen](docs/BENCHMARK.md) |
+| M4 · Zielgröße | Begrenzte Qualitätssuche, Mindestqualität und nachvollziehbare Zielverfehlung | [Prüfprotokoll](docs/RELEASE_QA.md) |
+| M5 · Release | Signierte APK, lokaler Build, JVM-Tests, Lint und Emulatorabnahme | [Release](https://github.com/adriantagonist87/PicZipTo/releases/tag/v1.0.0) |
 
-Codex soll diesen Status nach jedem Meilenstein mit Datum, tatsächlichen Testbefehlen und APK-Pfad aktualisieren. `Nicht begonnen` nicht automatisch in `Fertig` umwandeln, nur weil Quellcode geschrieben wurde.
+Die Release-APK ist für Android ab API 29 vorgesehen. Getestet wurden ARM64-Emulatoren mit API 34 und 37. Ein physischer Kamera-/Galerietest ist offen. Änderungen verteilen sich auf `app/` für die Anwendung und Tests, `native/` und `tools/` für den Encoder und die Systemprüfung, `docs/` für die Abnahme sowie `.github/workflows/` für den CI-Build. Die Bild- und Übergabedateien sind unter den ursprünglichen Namen erhalten. `MANIFEST_SHA256.txt` beschreibt den Stand des gelieferten ZIPs vor Fortschreibung der Projektdokumente.

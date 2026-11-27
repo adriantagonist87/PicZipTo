@@ -19,7 +19,10 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) receive(intent)
         setContent { Workspace(model) {
             model.result?.let { result ->
-                try { startActivity(Intent.createChooser(shareJpeg(this, result.file), null)) }
+                try {
+                    startActivity(Intent.createChooser(shareJpeg(this, result.file), null))
+                    model.keepShared(result.file)
+                }
                 catch (_: android.content.ActivityNotFoundException) { model.message = "Kein Ziel zum Teilen verfügbar." }
             }
         } }
@@ -32,8 +35,10 @@ class MainActivity : ComponentActivity() {
     }
     private fun receive(intent: Intent) {
         if (intent.action == Intent.ACTION_SEND) {
-            val uri = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
-                ?: intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
+            val uri = try {
+                IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+                    ?: intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
+            } catch (_: android.os.BadParcelableException) { null }
             model.open(uri)
         }
     }

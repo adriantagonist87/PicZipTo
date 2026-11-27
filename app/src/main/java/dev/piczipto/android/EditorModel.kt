@@ -17,9 +17,8 @@ import java.io.File
 
 class EditorModel(private val app: Application, private val saved: SavedStateHandle) : AndroidViewModel(app) {
     private val worker = Dispatchers.IO.limitedParallelism(1)
-    private val preferences = app.getSharedPreferences("profile-v1", 0)
-    var profile by mutableStateOf(Profile(edge = preferences.getInt("edge", 2560), quality = preferences.getInt("quality", 88),
-        date = preferences.getBoolean("date", true), time = preferences.getBoolean("time", true), gps = preferences.getBoolean("gps", false)))
+    val profiles = ProfileStore(app)
+    var profile by mutableStateOf(profiles.active())
         private set
     var photo by mutableStateOf<SourcePhoto?>(null)
         private set
@@ -30,10 +29,20 @@ class EditorModel(private val app: Application, private val saved: SavedStateHan
     var saving by mutableStateOf(false)
         private set
     var message by mutableStateOf<String?>(null)
+    var openSequence by mutableIntStateOf(0)
+        private set
     private var job: Job? = null
+    private var sharedFile: File? = null
+    private var savingFile: File? = null
 
     init {
-        viewModelScope.launch(worker) { pruneCache(app) }
+        viewModelScope.launch(worker) {
+            pruneCache(app)
+            val referenced = profiles.names().map { profiles.load(it).logo }.toSet()
+            val yesterday = System.currentTimeMillis() - 48L * 60 * 60 * 1000
+            File(app.filesDir, "logos").listFiles()?.filter { it.name !in referenced && it.lastModified() < yesterday }
+                ?.forEach { it.delete() }
+        }
         saved.get<String>("source")?.let { filename ->
             val file = File(File(app.cacheDir, "sources"), File(filename).name)
             runJob {
@@ -48,6 +57,7 @@ class EditorModel(private val app: Application, private val saved: SavedStateHan
     }
 
     fun open(uri: Uri?) {
+        openSequence++
         clearPhoto()
         if (uri == null) { message = "Die Quelle hat kein lesbares Foto freigegeben."; return }
         runJob {
@@ -64,16 +74,17 @@ class EditorModel(private val app: Application, private val saved: SavedStateHan
         result = withContext(worker) { process(app, source, settings) }
     }
 
-    fun applyProfile(value: Profile) {
+    suspend fun logo(uri: Uri) = withContext(worker) { importLogo(app, uri) }
+    suspend fun preview(source: SourcePhoto, draft: Profile) = withContext(worker) { renderPhoto(app, source, draft, 900).bitmap }
+    fun applyProfile(value: Profile, renamedFrom: String? = null) {
         profile = value
-        preferences.edit().putInt("edge", value.edge).putInt("quality", value.quality)
-            .putBoolean("date", value.date).putBoolean("time", value.time).putBoolean("gps", value.gps).apply()
+        profiles.save(value, renamedFrom)
         photo?.let { source -> runJob { render(source) } }
     }
 
     private fun runJob(block: suspend () -> Unit) {
         cancel()
-        result = null
+        releaseResult()
         busy = true
         message = null
         job = viewModelScope.launch {
@@ -90,11 +101,20 @@ class EditorModel(private val app: Application, private val saved: SavedStateHan
         }
     }
 
+    fun keepShared(file: File) { sharedFile = file }
+    private fun releaseResult() {
+        val old = result?.file
+        result = null
+        if (old != null && old != sharedFile && old != savingFile) viewModelScope.launch(worker) { old.delete() }
+        sharedFile = null
+    }
+
     fun cancel() { job?.cancel(); busy = false }
     fun clearPhoto() {
         cancel()
+        photo?.file?.let { old -> viewModelScope.launch(worker) { old.delete() } }
         photo = null
-        result = null
+        releaseResult()
         message = null
         saved.remove<String>("source")
         saved.remove<String>("name")
@@ -103,12 +123,13 @@ class EditorModel(private val app: Application, private val saved: SavedStateHan
         val file = result?.file ?: return
         if (saving) return
         saving = true
+        savingFile = file
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) { saveJpeg(app, file) }
                 message = "JPG in Pictures/PicZipTo gespeichert."
             } catch (_: Exception) { message = "Speichern fehlgeschlagen. Bitte freien Speicher prüfen." }
-            finally { saving = false }
+            finally { saving = false; savingFile = null }
         }
     }
 }

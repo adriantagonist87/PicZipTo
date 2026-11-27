@@ -1,0 +1,45 @@
+package dev.piczipto.android.profile
+
+import android.content.Context
+import org.json.JSONObject
+
+fun Profile.json() = JSONObject().apply {
+    put("version", 1); put("name", name); put("outputName", outputName); put("edge", edge); put("quality", quality)
+    put("date", date); put("time", time); put("gps", gps); put("placement", placement.name); put("corner", corner.name)
+    put("text", text); put("template", template); put("logo", logo); put("light", light); put("opacity", opacity)
+    put("padding", padding); put("font", font); put("logoSize", logoSize)
+    put("native", native); put("targetBytes", targetBytes); put("minimum", minimum)
+}
+
+fun profileFrom(json: JSONObject, base: Profile): Profile {
+    if (json.optInt("version", 1) != 1) return base
+    return base.copy(
+        outputName = json.optString("outputName", base.outputName).take(48),
+        edge = json.optInt("edge", base.edge).takeIf { it in Profile.edges } ?: base.edge,
+        quality = json.optInt("quality", base.quality).coerceIn(40, 100),
+        date = json.optBoolean("date", base.date), time = json.optBoolean("time", base.time), gps = json.optBoolean("gps", base.gps),
+        placement = Placement.entries.find { it.name == json.optString("placement") } ?: base.placement,
+        corner = Corner.entries.find { it.name == json.optString("corner") } ?: base.corner,
+        text = json.optString("text", base.text).take(1000), template = json.optString("template", base.template).take(500),
+        logo = json.optString("logo").takeIf { it.matches(Regex("[a-f0-9-]{36}\\.png")) }.orEmpty(),
+        light = json.optBoolean("light"), opacity = json.optInt("opacity", 80).coerceIn(30, 100),
+        padding = json.optInt("padding", 2).coerceIn(1, 5), font = json.optInt("font", 3).coerceIn(1, 6),
+        logoSize = json.optInt("logoSize", 15).coerceIn(5, 30), native = json.optBoolean("native", base.native),
+        targetBytes = json.optLong("targetBytes", 0).takeIf { it in 1000..100_000_000 } ?: 0,
+        minimum = json.optInt("minimum", 60).coerceIn(40, 95))
+}
+
+class ProfileStore(context: Context) {
+    private val prefs = context.getSharedPreferences("profiles-v1", 0)
+    fun names() = (Profile.presets.map { it.name } + prefs.all.keys.filter { it.startsWith("p:") }.map { it.removePrefix("p:") }.sorted()).distinct()
+    fun load(name: String): Profile {
+        val base = Profile.presets.find { it.name == name } ?: Profile(name = name)
+        return prefs.getString("p:$name", null)?.let { runCatching { profileFrom(JSONObject(it), base) }.getOrNull() } ?: base
+    }
+    fun active() = load(prefs.getString("active", "Schnell") ?: "Schnell")
+    fun save(value: Profile, renamedFrom: String? = null) {
+        val edit = prefs.edit().putString("active", value.name).putString("p:" + value.name, value.json().toString())
+        if (renamedFrom != null && renamedFrom != value.name && Profile.presets.none { it.name == renamedFrom }) edit.remove("p:$renamedFrom")
+        edit.apply()
+    }
+}
