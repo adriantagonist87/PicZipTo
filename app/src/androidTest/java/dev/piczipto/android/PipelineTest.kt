@@ -57,7 +57,7 @@ class PipelineTest {
     @Test fun importedPngSurvivesUriRevocationAndProfilesValidate() = runBlocking {
         val media = android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI
         val values = android.content.ContentValues().apply {
-            put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, "PicZipTo-QA-logo.png")
+            put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, "PicZipTo-QA-${java.util.UUID.randomUUID()}.png")
             put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/png")
             put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, "Pictures/PicZipTo-QA")
         }
