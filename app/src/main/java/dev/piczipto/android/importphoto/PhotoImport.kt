@@ -1,22 +1,45 @@
 package dev.piczipto.android.importphoto
 
 import android.content.Context
+import android.Manifest
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.provider.MediaStore
 import android.provider.OpenableColumns
 import dev.piczipto.android.metadata.PhotoMetadata
 import dev.piczipto.android.metadata.readMetadata
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import java.io.File
+import java.io.InputStream
 
-data class SourcePhoto(val file: File, val metadata: PhotoMetadata)
+data class SourcePhoto(
+    val file: File, val metadata: PhotoMetadata,
+    val inputUri: Uri? = null, val originalChecked: Boolean = false,
+) {
+    val canRequestGps get() = metadata.gps.isEmpty() && !originalChecked && supportsOriginal(inputUri)
+}
 
-suspend fun copyContent(context: Context, uri: Uri, folder: File, limit: Long): File {
+private fun supportsOriginal(uri: Uri?): Boolean = uri?.scheme == "content" &&
+    uri.authority in setOf(MediaStore.AUTHORITY, "com.android.providers.media.documents", "com.android.externalstorage.documents")
+
+private fun openOriginal(context: Context, uri: Uri): InputStream? {
+    return try {
+        val media = if (uri.authority == MediaStore.AUTHORITY) uri else MediaStore.getMediaUri(context, uri)
+        media?.let { context.contentResolver.openInputStream(MediaStore.setRequireOriginal(it)) }
+    } catch (_: Exception) {
+        // Some providers only honour the exact URI grant or cannot supply an original.
+        null
+    }
+}
+
+suspend fun copyContent(context: Context, uri: Uri, folder: File, limit: Long, preferOriginal: Boolean = false): File {
     require(uri.scheme == "content" && !uri.authority.isNullOrEmpty()) { "Bitte eine Datei mit Lesefreigabe auswählen." }
     require(folder.isDirectory || folder.mkdirs())
     val copy = File.createTempFile("import-", ".data", folder)
     try {
-        val input = context.contentResolver.openInputStream(uri) ?: error("Die Datei ist nicht lesbar.")
+        val input = (if (preferOriginal) openOriginal(context, uri) else null)
+            ?: context.contentResolver.openInputStream(uri) ?: error("Die Datei ist nicht lesbar.")
         input.use { source ->
             copy.outputStream().use { dest ->
                 val buffer = ByteArray(64 * 1024)
@@ -40,11 +63,12 @@ suspend fun copyContent(context: Context, uri: Uri, folder: File, limit: Long): 
 }
 
 suspend fun importPhoto(context: Context, uri: Uri): SourcePhoto {
-    val file = copyContent(context, uri, File(context.cacheDir, "sources"), 256L * 1024 * 1024)
+    val original = supportsOriginal(uri) && context.checkSelfPermission(Manifest.permission.ACCESS_MEDIA_LOCATION) == PackageManager.PERMISSION_GRANTED
+    val file = copyContent(context, uri, File(context.cacheDir, "sources"), 256L * 1024 * 1024, original)
     val name = runCatching {
         context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
             if (it.moveToFirst()) it.getString(0)?.take(255) else null
         }
     }.getOrNull().orEmpty()
-    return SourcePhoto(file, readMetadata(file, name))
+    return SourcePhoto(file, readMetadata(file, name), uri, original)
 }

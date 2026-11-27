@@ -14,6 +14,7 @@ parser.add_argument("fixture", type=Path)
 parser.add_argument("--probe", action="store_true", help="Use the installed androidTest app as sender and recipient")
 parser.add_argument("--encoder", choices=["Jpegli", "Fallback"], help="Select the balanced profile and a size target through the UI")
 parser.add_argument("--probe-package", default="dev.piczipto.android.debug.test", help="Application ID of the test-only sharesheet probe")
+parser.add_argument("--photo-gps", choices=["allow", "deny", "granted"], help="Check a geotagged synthetic JPEG shared from MediaStore")
 parser.add_argument("--restore", action="store_true", help="Reopen the task after Android kills the background process")
 parser.add_argument("--rotate", action="store_true", help="Check result across landscape rotation")
 args = parser.parse_args()
@@ -109,6 +110,18 @@ try:
         shell("am", "start", "-n", package+"/.MainActivity", "-a", "android.intent.action.SEND",
               "-t", mime, "--eu", "android.intent.extra.STREAM", uri, "--grant-read-uri-permission", "-d", uri)
     label("JPG-Vorschau")
+    if args.photo_gps:
+        present = lambda n: "GPS vorhanden" in n["text"]
+        if args.photo_gps != "granted":
+            wait_node(lambda n: "GPS in dieser Freigabe" in n["text"])
+            tap(label("Foto-GPS freigeben"))
+            if args.photo_gps == "allow":
+                tap(wait_node(lambda n: n["resource-id"].split("/")[-1] in ("permission_allow_all_button", "permission_allow_button")))
+            else:
+                tap(wait_node(lambda n: n["resource-id"].split("/")[-1] in ("permission_deny_button", "permission_deny_and_dont_ask_again_button")))
+                wait_node(lambda n: "Fotobearbeitung ist weiter möglich" in n["text"])
+        if args.photo_gps != "deny":
+            wait_node(present)
     if args.restore:
         shell("input", "keyevent", "KEYCODE_HOME")
         time.sleep(.7)

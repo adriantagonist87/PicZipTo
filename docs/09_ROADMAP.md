@@ -91,3 +91,7 @@ Debug-Build, Unit-Tests und Lint erfolgreich. Import per ACTION_SEND, Vorschau, 
 ## Durchlauf M2 bis M5
 
 Editor und HEIC, Jpegli auf ARM64, Zielgrößensuche und Release-Prüfung wurden in dieser Reihenfolge bearbeitet. Die Ergebnisse und Grenzen sind im [Release-Protokoll](RELEASE_QA.md) und in den [Encoder-Messungen](BENCHMARK.md) erfasst.
+
+### Wartung 1.0.1
+
+Import geteilter Fotos um den optionalen Originalzugriff für EXIF-GPS erweitert. Der Ablauf für Freigabe und Ablehnung ist im Release-Protokoll beschrieben.

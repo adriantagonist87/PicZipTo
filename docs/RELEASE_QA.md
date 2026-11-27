@@ -68,3 +68,18 @@ Zusätzliche synthetische Quellen lassen sich mit `java tools/Fixture.java test.
 - Originalauflösung ist auf den verfügbaren Arbeitsspeicher begrenzt. Zu große Ausgaben werden mit einem Hinweis auf eine kleinere Kante abgewiesen. Getestet wurden Größenlimit, ungültige Daten, Cache-Alterung und Abbruch. Ein komplett gefülltes Speichermedium wurde nicht simuliert.
 - Abbruch während eines laufenden Plattform- oder JNI-Aufrufs greift nach dessen Rückkehr. Geteilte Dateien bleiben während der Freigabe verfügbar. Alte temporäre Dateien werden beim nächsten Start nach 48 Stunden bereinigt.
 - Mehrfachimport ist eine spätere Erweiterung. Version 1.0.0 verarbeitet ein Foto pro Vorgang.
+
+## GPS-Korrektur in 1.0.1
+
+Auf API 34 reproduzierte Version 1.0.0 den Befund bei einer fremden MediaStore-Freigabe mit einem synthetischen, geotaggten JPEG. Die übergebene Version enthielt für die App keine lesbaren Koordinaten. Beim Import der unveränderten gemeldeten Originaldatei aus dem privaten Testcache las derselbe EXIF-Reader die Koordinaten. Persönliche Aufnahmen und Koordinaten gehören nicht zum Testkorpus.
+
+Auf API 34 und 37 wurde der Weg von „GPS in dieser Freigabe nicht lesbar“ über den Android-Berechtigungsdialog bis „GPS vorhanden“ geprüft. Außerdem geprüft wurden die Ablehnung und die erneute Verarbeitung mit bereits erteilter Freigabe. Das Manifest der Version 1.0.1 deklariert dafür `ACCESS_MEDIA_LOCATION`. Das Lesen bezieht sich auf Standortmetadaten des Fotos. Der sichtbare GPS-Stempel wird weiterhin separat im Profil aktiviert.
+
+Für die Wiederholung auf einem Test-AVD die Release-App installieren und die Aufnahmeortberechtigung zunächst entziehen. Dann eine synthetische Datei über den MediaStore einer anderen UID teilen:
+
+```sh
+python3 tools/emulator_smoke.py "$(command -v adb)" emulator-5556 app/src/androidTest/assets/label-gps.jpg --photo-gps allow
+python3 tools/emulator_smoke.py "$(command -v adb)" emulator-5556 app/src/androidTest/assets/label-gps.jpg --photo-gps granted
+```
+
+Für den Ablehnungsfall die Berechtigung auf dem Test-AVD zurücksetzen und `--photo-gps deny` verwenden. Alle drei Varianten prüfen anschließend Speichern und Teilen. Herstellerspezifische Galerie-Freigaben wurden nicht auf einem physischen Smartphone getestet.

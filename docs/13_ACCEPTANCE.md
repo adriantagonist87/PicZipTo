@@ -67,3 +67,7 @@ Bei nicht erfülltem Gate notieren: `Was scheitert? Auf welcher Hardware/Version
 ## Nachweise für v1.0.0
 
 [Prüfprotokoll mit P-01 bis P-24 und offenen Geräteprüfungen](RELEASE_QA.md) sowie [Messungen und 100-%-Ausschnitte](BENCHMARK.md). Der ARM64-Gerätenachweis bezieht sich auf zwei Emulatoren. Ein physisches Smartphone stand nicht zur Verfügung.
+
+### Nachprüfung P-05 und P-09 für 1.0.1
+
+Ein synthetisches JPG mit GPS über eine fremde MediaStore-URI öffnen, die Aufnahmeort-Freigabe erteilen und in derselben Vorschau „GPS vorhanden“ prüfen. Ablehnung und erneuten Import mit bereits erteilter Berechtigung separat prüfen. [Nachweis](RELEASE_QA.md#gps-korrektur-in-101)

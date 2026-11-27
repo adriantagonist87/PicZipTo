@@ -48,7 +48,8 @@ class EditorModel(private val app: Application, private val saved: SavedStateHan
             runJob {
                 val restored = withContext(worker) {
                     check(file.isFile) { "Die temporäre Datei ist abgelaufen. Bitte das Foto erneut auswählen." }
-                    SourcePhoto(file, readMetadata(file, saved.get<String>("name").orEmpty()))
+                    SourcePhoto(file, readMetadata(file, saved.get<String>("name").orEmpty()),
+                        saved.get<String>("inputUri")?.let(Uri::parse), saved.get<Boolean>("originalChecked") ?: false)
                 }
                 photo = restored
                 render(restored)
@@ -62,10 +63,38 @@ class EditorModel(private val app: Application, private val saved: SavedStateHan
         if (uri == null) { message = "Die Quelle hat kein lesbares Foto freigegeben."; return }
         runJob {
             val source = withContext(worker) { importPhoto(app, uri) }
-            photo = source
-            saved["source"] = source.file.name
-            saved["name"] = source.metadata.filename
+            rememberSource(source)
             render(source)
+        }
+    }
+
+    private fun rememberSource(source: SourcePhoto) {
+        photo = source
+        saved["source"] = source.file.name
+        saved["name"] = source.metadata.filename
+        saved["inputUri"] = source.inputUri?.toString()
+        saved["originalChecked"] = source.originalChecked
+    }
+
+    fun retryGps(sourceKey: String?, granted: Boolean) {
+        val current = photo ?: return
+        if (sourceKey != current.file.name || !current.canRequestGps) return
+        val uri = current.inputUri ?: return
+        if (!granted) { message = app.getString(R.string.gps_denied); return }
+        runJob {
+            val fresh = try {
+                withContext(worker) { importPhoto(app, uri) }
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { null }
+            if (fresh != null && fresh.metadata.gps.isNotEmpty()) {
+                rememberSource(fresh)
+                viewModelScope.launch(worker) { current.file.delete() }
+                render(fresh)
+            } else {
+                fresh?.let { viewModelScope.launch(worker) { it.file.delete() } }
+                rememberSource(current.copy(originalChecked = true))
+                render(current)
+            }
         }
     }
 
@@ -118,6 +147,8 @@ class EditorModel(private val app: Application, private val saved: SavedStateHan
         message = null
         saved.remove<String>("source")
         saved.remove<String>("name")
+        saved.remove<String>("inputUri")
+        saved.remove<Boolean>("originalChecked")
     }
     fun save() {
         val file = result?.file ?: return

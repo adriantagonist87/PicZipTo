@@ -23,6 +23,12 @@
     <string name="capture_date">Aufnahmedatum</string>
     <string name="capture_time">Uhrzeit</string>
     <string name="visible_gps">GPS im Bild</string>
+    <string name="gps_present">GPS vorhanden</string>
+    <string name="gps_unavailable">GPS in dieser Freigabe nicht lesbar</string>
+    <string name="read_photo_gps">Foto-GPS freigeben</string>
+    <string name="pick_original">Originaldatei auswählen</string>
+    <string name="gps_original_hint">Wenn deine Galerie beim Teilen den Standort entfernt, kannst du hier die Originaldatei öffnen.</string>
+    <string name="gps_denied">Die Fotobearbeitung ist weiter möglich. Für den Zugriff auf die Aufnahmeorte kannst du die Fotoberechtigung in den Android-App-Einstellungen prüfen oder die Originaldatei auswählen.</string>
     <string name="gps_notice">Sichtbare Koordinaten bleiben im JPG. EXIF-Daten werden beim Export entfernt.</string>
     <string name="custom_text">Eigener Text</string>
     <string name="stamp_template">Stempelvorlage</string>

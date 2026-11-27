@@ -1,6 +1,8 @@
 package dev.piczipto.android.ui
 
 import androidx.activity.compose.BackHandler
+import android.Manifest
+import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.*
@@ -17,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.piczipto.android.EditorModel
@@ -37,6 +40,12 @@ fun shortBytes(value: Long): String = if (value >= 1_000_000) String.format(Loca
     var editing by rememberSaveable(model.openSequence) { mutableStateOf(false) }
     val choose = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { if (it != null) model.open(it) }
     val pick = { choose.launch(arrayOf("image/jpeg", "image/heic", "image/heif")); Unit }
+    val context = LocalContext.current
+    var permissionPhoto by rememberSaveable { mutableStateOf<String?>(null) }
+    val locationAccess = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        model.retryGps(permissionPhoto, granted)
+        permissionPhoto = null
+    }
     BackHandler(editing || model.photo != null || model.busy) {
         if (editing) editing = false else model.clearPhoto()
     }
@@ -84,8 +93,22 @@ fun shortBytes(value: Long): String = if (value >= 1_000_000) String.format(Loca
                         }
                         val meta = model.photo?.metadata
                         Text(listOf(if (meta?.captured == null) "Aufnahmezeit fehlt" else meta.date + " " + meta.time,
-                            if (meta?.gps.isNullOrBlank()) "GPS fehlt" else "GPS vorhanden").joinToString(" · "))
-                        TextButton(onClick = pick) { Text(stringResource(R.string.pick_another)) }
+                            stringResource(if (meta?.gps.isNullOrBlank()) R.string.gps_unavailable else R.string.gps_present)).joinToString(" · "))
+                        val photo = model.photo
+                        if (photo?.canRequestGps == true) {
+                            TextButton(onClick = {
+                                val permission = Manifest.permission.ACCESS_MEDIA_LOCATION
+                                if (context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) {
+                                    model.retryGps(photo.file.name, true)
+                                } else {
+                                    permissionPhoto = photo.file.name
+                                    locationAccess.launch(permission)
+                                }
+                            }) { Text(stringResource(R.string.read_photo_gps)) }
+                        } else if (meta?.gps.isNullOrBlank()) {
+                            Text(stringResource(R.string.gps_original_hint), style = MaterialTheme.typography.bodySmall)
+                        }
+                        TextButton(onClick = pick) { Text(stringResource(if (meta?.gps.isNullOrBlank()) R.string.pick_original else R.string.pick_another)) }
                     }
                     if (result == null && !model.busy) Panel {
                         Text(stringResource(R.string.active_profile), style = MaterialTheme.typography.titleMedium)

@@ -26,6 +26,10 @@ Im manuellen Modus genügt ein Encode. Im Zielgrößenmodus sind 1 KB bis 100 MB
 
 **Stempel** können Aufnahmedatum, Uhrzeit, GPS, Dateinamen, Kameradaten, Freitext und ein eigenes transparentes PNG enthalten. Zur Auswahl stehen vier Ecken oder eine zusätzliche Beschriftungsleiste. Fehlende Metadaten werden ausgelassen. GPS ist ab Werk ausgeschaltet. Sichtbar eingebrannte Koordinaten bleiben in den Bildpixeln. Eingabe-EXIF wird beim Export verworfen. Der Export verwendet SDR/sRGB. HEIC-Unterstützung hängt vom Systemdecoder ab.
 
+### Wenn GPS in der Freigabe fehlt
+
+Android und manche Galerien können ein Foto mit ausgeblendeten Standortdaten übergeben. Wenn PicZipTo für diese Quelle das Original anfordern kann, erscheint unter der Vorschau **Foto-GPS freigeben**. Nach deiner Zustimmung liest PicZipTo das gewählte Foto erneut. Bei einer bereits bereinigten Kopie hilft **Originaldatei auswählen** oder erneutes Teilen aus der Galerie mit eingeschlossenen Standortdaten. Für sichtbare Koordinaten im JPG zusätzlich im Profil **GPS im Bild** aktivieren. [Android-Dokumentation zum Aufnahmeort](https://developer.android.com/training/data-storage/shared/media#media-location-permission)
+
 ## Bauen und prüfen
 
 Den Projektordner in Android Studio öffnen. Der Release wurde mit JBR 25.0.4, Gradle 9.6.0, Android Gradle Plugin 9.5.2, Kotlin/Compose-Plugin 2.2.10, Compose BOM 2026.02.01, Compile-/Target-SDK 37 und Build Tools 36.0.0 gebaut. Die kompatiblen Bibliotheksversionen stehen in `app/build.gradle.kts`.
