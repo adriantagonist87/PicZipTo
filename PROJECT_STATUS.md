@@ -1,4 +1,4 @@
-# PicZipTo 1.2.0
+# PicZipTo 1.2.1
 
 | Meilenstein | Ergebnis | Nachweis |
 | --- | --- | --- |
@@ -18,3 +18,5 @@ Der lokale WLAN-Updater hat auf einem physischen Galaxy S24 Ultra dieselbe APK-P
 Version 1.1.0 ergänzt Mehrfachfreigaben, den synchronen Original/JPG-Vergleich, direkt bedienbare Umwandlungseinstellungen und die schwarze Beschriftungsleiste. PNG und WebP können als JPG exportiert werden. [Abnahme](docs/13_ACCEPTANCE.md#version-110)
 
 Version 1.2.0 verarbeitet die komplette Galerieauswahl mit einem Profil und übergibt alle JPGs in einem gemeinsamen Share-Intent. Der Vergleich bietet direkte Zoomstufen für 100 % und 1.500 %. Die optionale Schärfung auf Originalpixeln wirkt auch im Stapel. [Abnahme](docs/13_ACCEPTANCE.md#version-120)
+
+Version 1.2.1 unterscheidet die drei Schärfungsstufen auch nach der Verkleinerung und JPEG-Kodierung. Messwerte an einer weichen Kante und an feiner Textur stehen in der [Abnahme](docs/13_ACCEPTANCE.md#version-121).

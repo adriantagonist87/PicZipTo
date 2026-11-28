@@ -105,3 +105,7 @@ Android-Bildfreigaben für ein und mehrere Bilder, direkter Zugriff auf Umwandlu
 ### Version 1.2.0
 
 Gemeinsamer Stapelversand mit einem Android-Teilen-Menü, direkte Zoomstufen für 100 und 1.500 Prozent und optionale Schärfung vor der Verkleinerung. [Abnahme](13_ACCEPTANCE.md#version-120)
+
+### Version 1.2.1
+
+Schärfungsstufen für das fertige JPG neu abgestimmt. Eine Unscharfmaske mit skalierungsabhängigem Radius ersetzt den bisherigen Kantenfilter. [Abnahme](13_ACCEPTANCE.md#version-121)

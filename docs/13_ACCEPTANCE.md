@@ -92,3 +92,18 @@ Die Bedienläufe sind mit `tools/emulator_smoke.py` wiederholbar. Für den Mehrf
 - Die Filterprüfung verglich geschärfte Originalpixel mit dem flächengewichteten Ergebnis nach der Verkleinerung, auch über Streifengrenzen hinweg. Geprüft wurden konstante Flächen, Farbkanaldifferenzen, lokale Kontrastgrenzen, gedrehte JPGs und HEIC. Ein synthetisches JPG mit 4000 × 3000 Pixeln wurde auf 1280 Pixel lange Kante reduziert. In jeweils einem Emulatorlauf dauerte Schärfen und Skalieren 197 ms (API 34) bzw. 215 ms (API 37). Diese Messung enthält die Bilddekodierung und schließt JPEG-Kodierung und Dateiversand aus.
 
 Der Kameralasttest ist mit `tools/emulator_smoke.py`, einer synthetischen Startdatei und `--probe --batch 30` wiederholbar. Der Testsender erzeugt die weiteren 29 Bilder jeweils mit 4000 × 3000 Pixeln.
+
+### Version 1.2.1
+
+Ein synthetisches Kamera-JPG mit 4000 Pixeln Breite enthält eine leicht unscharfe, schräge Graukante, eine periodische Textur mit geringem Kontrast und eine gleichmäßige Fläche. Der Test exportiert jede Stufe mit 2048 Pixeln langer Kante und Jpegli-Qualität 85 und dekodiert das fertige JPG erneut. An der Kante misst er den größten Helligkeitssprung zwischen zwei benachbarten Pixeln, gemittelt über die Bildzeilen. Für die Textur misst er die Standardabweichung der Helligkeit. Alle Werte beziehen sich auf 8-Bit-Helligkeitsstufen.
+
+| Messung auf Android 14 | Aus | Leicht | Mittel | Stark |
+| --- | ---: | ---: | ---: | ---: |
+| Kantensprung in 1.2.0 | 25,2 | 25,1 | 25,1 | 25,1 |
+| Kantensprung in 1.2.1 | 25,2 | 29,0 | 33,3 | 39,6 |
+| Texturkontrast in 1.2.0 | 11,1 | 10,8 | 10,8 | 10,8 |
+| Texturkontrast in 1.2.1 | 11,1 | 15,4 | 20,4 | 28,2 |
+
+Alle 13 Instrumentierungstests bestanden auf ARM64 mit Android 14 und 17. Die Prüfung an der Streifengrenze vergleicht nach einer Verkleinerung im Verhältnis 3:2 die Pixel mit den unabhängig berechneten Flächenanteilen. Die Tests prüfen außerdem Farbkanaldifferenzen, konstante Flächen und die vollständige Stapelübergabe. Lokaler Build mit `./gradlew --offline assembleDebug assembleDebugAndroidTest assembleRelease testDebugUnitTest lintDebug`.
+
+Auf beiden Emulatoren wechselte die signierte Release-App bei 100 % Zoom zwischen Aus, Stark und wieder Aus. Der rechte Bildausschnitt änderte sich und kehrte anschließend pixelgenau zum Ausgangszustand zurück. Der linke Ausschnitt blieb identisch. Ein JPG bzw. drei JPGs kamen über das Android-Teilen-Menü bei der Empfänger-App an. Reproduzierbar mit `tools/emulator_smoke.py`, `app/src/androidTest/assets/label.jpg`, `--probe --compare` und für den Stapel zusätzlich `--batch 3`.

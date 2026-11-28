@@ -74,8 +74,10 @@ Die Benutzeroberfläche muss ehrlich unterscheiden zwischen:
 
 Keine gefälschten Vergleichszahlen oder Prozentversprechen. Benchmarks dokumentieren Quelle, Gerätehardware, Encoder-Build, Bildsatz, Profil, Laufzeit und Dateigröße. Siehe `08_TEST_BENCHMARK.md`.
 
-## Optionale Schärfung in Version 1.2.0
+## Optionale Schärfung
 
-Die Einstellung gilt je Profil und für alle Bilder einer Freigabe. Der Filter ermittelt die Helligkeit der sRGB-Originalpixel, bewertet den lokalen Kontrast in einem Abstand von einem Pixel sowie in einem zweiten, vom Verkleinerungsfaktor abhängigen Abstand von zwei bis fünf Pixeln. Der Korrekturbetrag hat eine weiche Rauschschwelle. Lokale Helligkeitsextreme und der gemeinsame Spielraum der RGB-Kanäle begrenzen ihn. Die gleiche Korrektur für alle drei Kanäle erhält deren Differenzen.
+Die Einstellung gilt je Profil und für alle Bilder einer Freigabe. Seit Version 1.2.1 arbeitet eine Unscharfmaske auf der gewichteten Helligkeit der sRGB-Originalpixel. Zur Berechnung des lokalen Mittelwerts laufen zwei quadratische Mittelwertfilter hintereinander. Ihr jeweiliger Radius in Quellpixeln entspricht dem gerundeten 1,45-Fachen des Verkleinerungsfaktors und liegt zwischen 2 und 16. Die Filter gewichten nähere Pixel stärker und arbeiten mit laufenden Summen.
+
+Vom Betrag der Differenz zwischen Pixel und Mittelwert zieht der Filter 1,25 Helligkeitsstufen ab. Den darüber liegenden Anteil verstärkt er für Leicht, Mittel und Stark mit 65, 145 bzw. 260 Prozent. Die maximale Korrektur beträgt 12, 28 bzw. 48 von 255 Tonwertstufen. Das lässt an Kanten ein begrenztes Aufhellen und Abdunkeln zu. Eine gemeinsame Korrektur innerhalb des verfügbaren RGB-Spielraums erhält die Kanaldifferenzen.
 
 Die Verarbeitung erfolgt in Streifen mit überlappenden Filterrändern. Beim anschließenden Verkleinern gewichtet ein Flächenfilter jeden Quellpixel nach seinem Anteil am Zielpixel. Stempel, Rahmen, Logo und JPEG-Encoder arbeiten auf dem Ergebnis. Bei ausgeschalteter Schärfung nutzt die App die bestehende direkte Skalierung des Android-Decoders.

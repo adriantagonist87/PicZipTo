@@ -199,11 +199,33 @@ try:
             raise AssertionError("Zoom did not change the actual pixels of both panes")
         tap(wait_node(lambda n: n["text"] == "100 %"))
         label("Zoom 100 %")
-        sharpening = find_control(lambda n: n["text"].strip(" ▾") in ("Aus", "Leicht", "Mittel", "Stark") and "▾" in n["text"])
-        tap(sharpening)
-        tap(label("Mittel"))
-        label("Mittel  ▾")
-        wait_node(lambda n: n["content-desc"] == "Original")
+        def select_sharpening(level):
+            control = find_control(lambda n: n["text"].strip(" ▾") in ("Aus", "Leicht", "Mittel", "Stark") and "▾" in n["text"])
+            tap(control)
+            tap(label(level))
+            label(level + "  ▾")
+            wait_node(lambda n: n["text"] == "Einstellungen" and n["enabled"] == "true")
+            label("Zoom 100 %")
+
+        # Same photograph and viewport. Only the right-hand JPEG may change.
+        select_sharpening("Aus")
+        off = pane_hashes(panes)
+        select_sharpening("Stark")
+        for _ in range(20):
+            strong = pane_hashes(panes)
+            if strong[0] == off[0] and strong[1] != off[1]:
+                break
+            time.sleep(.15)
+        else:
+            raise AssertionError("Strong sharpening did not update the JPG at fixed zoom")
+        select_sharpening("Aus")
+        for _ in range(20):
+            if pane_hashes(panes) == off:
+                break
+            time.sleep(.15)
+        else:
+            raise AssertionError("Switching sharpening off did not restore the original comparison")
+        print(args.serial, "100% comparison verified: Off -> Strong -> Off")
     if args.photo_gps:
         present = lambda n: "GPS vorhanden" in n["text"]
         if args.photo_gps != "granted":
