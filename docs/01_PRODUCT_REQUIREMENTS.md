@@ -48,13 +48,13 @@ Die Android-App wird **eigenständig** entwickelt. Eine komplexe KI-gestützte S
 | P-22 | Ziel-Dateigröße KB/MB | Suchalgorithmus stoppt regelkonform und meldet nicht erreichbare Ziele |
 | P-23 | Echte Kompressionsdaten | Vorher/Nachher in Byte, Ersparnis %, Bearbeitungszeit |
 | P-24 | Reproduzierbare Tests | Checks für GPS, Texte, Rotation, Größe, Kodierung und Export |
+| P-25 | JPEG XL und AVIF öffnen, speichern und teilen | Formate mit echtem Codec erzeugt, MIME-Typ, EXIF, Zielgröße und Empfang einer Mehrfachfreigabe geprüft |
 
 ## Optionale, spätere Erweiterungen
 
 - Mehrfachauswahl und `ACTION_SEND_MULTIPLE`, mehrere Fotos nacheinander bearbeiten.
 - Weitere Stempel-Positionen, frei verschiebbare Textblöcke, Zeit- und Koordinatenformate.
 - Selektives Übernehmen oder Entfernen einzelner EXIF-Felder.
-- Weitere Encoder oder Ausgabeformate wie AVIF oder JPEG XL, nur nach Plattform-/Kompatibilitätsprüfung.
 - Optionale lokale OCR-gestützte Prüfung kleiner Schriften, nicht als generativer Bildfilter.
 - Erweiterte Farbprofil- und HDR-Ausgabeoptionen.
 - Automatisches Namensschema und externe Vorlagenportabilität.

@@ -52,3 +52,7 @@
 - Exportdatei bleibt bei späterer Ansicht gültig, auch wenn PicZipTo in Hintergrund geht.
 - GPS-Rückgabe mit/ohne Standortfreigabe und aus Quelle ohne EXIF.
 - Cachebereinigung, Abbruch, Speicherknappheit, doppelter Dateiname.
+
+### JPEG XL und AVIF
+
+Ein Profil bestimmt Format und Endung aller Dateien einer Freigabe. Intent, ClipData und FileProvider liefern `image/jxl` oder `image/avif`. Erkennt der Android-Bilderindex den Typ nicht, legt die App die fertig kodierte Datei im öffentlichen Download-Ordner unter `PicZipTo` ab. Ältere Medienindizes können sie dort als generische Datei führen. Die Originalendung bleibt erhalten. PicZipTo prüft die Dateisignatur beim Öffnen. Die vorhandene EXIF-Option gilt ebenso für die TIFF-Daten im JXL-Exif-Container bzw. im AVIF-Exif-Item.

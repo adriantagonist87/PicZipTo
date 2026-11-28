@@ -5,6 +5,7 @@ import org.json.JSONObject
 
 fun Profile.json() = JSONObject().apply {
     put("outputPrefix", outputPrefix); put("outputSuffix", outputSuffix)
+    put("format", format.name); put("jxlEffort", jxlEffort); put("avifSpeed", avifSpeed); put("avif444", avif444)
     put("keepExif", keepExif); put("sharpening", sharpening)
     put("version", 1); put("name", name); put("edge", edge); put("quality", quality)
     put("date", date); put("time", time); put("gps", gps); put("placement", placement.name); put("corner", corner.name)
@@ -16,6 +17,10 @@ fun Profile.json() = JSONObject().apply {
 fun profileFrom(json: JSONObject, base: Profile): Profile {
     if (json.optInt("version", 1) != 1) return base
     return base.copy(
+        format = PhotoFormat.entries.find { it.name == json.optString("format") } ?: base.format,
+        jxlEffort = json.optInt("jxlEffort", base.jxlEffort).coerceIn(1, 9),
+        avifSpeed = json.optInt("avifSpeed", base.avifSpeed).coerceIn(1, 9),
+        avif444 = json.optBoolean("avif444", base.avif444),
         keepExif = json.optBoolean("keepExif", base.keepExif),
         outputPrefix = json.optString("outputPrefix", json.optString("outputName", base.outputPrefix)).take(48),
         outputSuffix = json.optString("outputSuffix", base.outputSuffix).take(48),

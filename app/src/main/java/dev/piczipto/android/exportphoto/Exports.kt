@@ -6,19 +6,32 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.MediaStore
+import dev.piczipto.android.profile.PhotoFormat
 import androidx.core.content.FileProvider
 import java.io.File
 import java.nio.file.Files
 
-fun saveJpeg(context: Context, file: File): Uri {
+class ExportProvider : FileProvider() {
+    override fun getType(uri: Uri): String? = PhotoFormat.fromName(uri.lastPathSegment.orEmpty())?.mime ?: super.getType(uri)
+}
+
+fun saveImage(context: Context, file: File): Uri {
     val resolver = context.contentResolver
+    val format = requireNotNull(PhotoFormat.fromName(file.name))
     val values = ContentValues().apply {
         put(MediaStore.Images.Media.DISPLAY_NAME, file.name)
-        put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+        put(MediaStore.Images.Media.MIME_TYPE, format.mime)
         put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/PicZipTo")
         put(MediaStore.Images.Media.IS_PENDING, 1)
     }
-    val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: error("Speichern fehlgeschlagen.")
+    val uri = try {
+        resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+    } catch (unsupported: IllegalArgumentException) {
+        // Older media providers reject new image MIME types in the Images collection.
+        if (format == PhotoFormat.JPEG) throw unsupported
+        values.put(MediaStore.Images.Media.RELATIVE_PATH, "Download/PicZipTo")
+        resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+    } ?: error("Speichern fehlgeschlagen.")
     try {
         checkNotNull(resolver.openOutputStream(uri)).use { out -> file.inputStream().use { it.copyTo(out) } }
         values.clear()
@@ -31,10 +44,12 @@ fun saveJpeg(context: Context, file: File): Uri {
     }
 }
 
-fun shareJpeg(context: Context, file: File): Intent = shareJpegs(context, listOf(file))
+fun shareImage(context: Context, file: File): Intent = shareImages(context, listOf(file))
 
-fun shareJpegs(context: Context, files: List<File>): Intent {
+fun shareImages(context: Context, files: List<File>): Intent {
     require(files.isNotEmpty())
+    val format = requireNotNull(PhotoFormat.fromName(files.first().name))
+    require(files.all { PhotoFormat.fromName(it.name) == format })
     val uris = ArrayList(files.map { file ->
         check(file.isFile && file.length() > 0)
         file.setLastModified(System.currentTimeMillis())
@@ -42,10 +57,10 @@ fun shareJpegs(context: Context, files: List<File>): Intent {
     })
     val single = uris.size == 1
     return Intent(if (single) Intent.ACTION_SEND else Intent.ACTION_SEND_MULTIPLE).apply {
-        type = "image/jpeg"
+        type = format.mime
         if (single) putExtra(Intent.EXTRA_STREAM, uris.first())
         else putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
-        clipData = ClipData("JPG", arrayOf("image/jpeg"), ClipData.Item(uris.first())).apply {
+        clipData = ClipData(format.title, arrayOf(format.mime), ClipData.Item(uris.first())).apply {
             for (i in 1 until uris.size) addItem(ClipData.Item(uris[i]))
         }
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)

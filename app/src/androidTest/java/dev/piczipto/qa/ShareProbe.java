@@ -20,6 +20,8 @@ import android.database.Cursor;
 import android.widget.TextView;
 
 import java.io.InputStream;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.OutputStream;
 import java.security.MessageDigest;
 import java.util.ArrayList;
@@ -58,7 +60,9 @@ public class ShareProbe extends Activity {
     private void sendFixture() throws Exception {
         int count = getIntent().getIntExtra("qaCount", 1);
         boolean captureExif = getIntent().getBooleanExtra("qaCaptureExif", false);
-        getPreferences(MODE_PRIVATE).edit().putBoolean("captureExif", captureExif).apply();
+        String type = getIntent().getStringExtra("qaOutputType");
+        getPreferences(MODE_PRIVATE).edit().putBoolean("captureExif", captureExif)
+                .putString("outputType", type == null ? "image/jpeg" : type).apply();
         ArrayList<Uri> streams = new ArrayList<>();
         Uri first = getIntent().getParcelableExtra(Intent.EXTRA_STREAM);
         streams.add(first);
@@ -142,31 +146,51 @@ public class ShareProbe extends Activity {
         List<Uri> uris = multi ? intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM)
                 : Collections.singletonList(intent.getParcelableExtra(Intent.EXTRA_STREAM));
         ClipData clip = intent.getClipData();
-        if (!"image/jpeg".equals(intent.getType()) || clip == null || uris == null || clip.getItemCount() != uris.size()
+        String mime = getPreferences(MODE_PRIVATE).getString("outputType", "image/jpeg");
+        String extension = mime.equals("image/jpeg") ? "jpg" : mime.substring(6);
+        boolean capture = getPreferences(MODE_PRIVATE).getBoolean("captureExif", false);
+        if (!mime.equals(intent.getType()) || clip == null || !clip.getDescription().hasMimeType(mime) || uris == null || clip.getItemCount() != uris.size()
                 || new HashSet<>(uris).size() != uris.size()) throw new IllegalStateException("attachments");
         String firstHash = "";
         for (int i = 0; i < uris.size(); i++) {
             Uri uri = uris.get(i);
-            if (getPreferences(MODE_PRIVATE).getBoolean("captureExif", false)) checkCaptureExif(uri, i);
+            if (!mime.equals(getContentResolver().getType(uri))) throw new IllegalStateException("MIME");
+            if (capture && mime.equals("image/jpeg")) checkCaptureExif(uri, i);
+            if (capture && !mime.equals("image/jpeg")) {
+                // Host-side ExifTool reads these synthetic attachments across the actual URI grant.
+                try (InputStream in = getContentResolver().openInputStream(uri);
+                     OutputStream out = new FileOutputStream(new File(getCacheDir(), "qa-received-" + i + "." + extension))) {
+                    byte[] buffer = new byte[65536];
+                    for (int n; (n = in.read(buffer)) != -1;) out.write(buffer, 0, n);
+                }
+            }
             if (!uri.equals(clip.getItemAt(i).getUri()) || !"dev.piczipto.android.exports".equals(uri.getAuthority()))
                 throw new IllegalStateException("grant");
             try (Cursor row = getContentResolver().query(uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
                 if (row == null || !row.moveToFirst()) throw new IllegalStateException("display name");
                 String name = row.getString(0);
-                if (!name.equals(uri.getLastPathSegment()) || names.contains(name)) throw new IllegalStateException("attachment name");
+                if (!name.endsWith("." + extension) || !name.equals(uri.getLastPathSegment()) || names.contains(name)) throw new IllegalStateException("attachment name");
                 names.add(name);
             }
             try (InputStream in = getContentResolver().openInputStream(uri)) {
-                BitmapFactory.Options options = new BitmapFactory.Options();
-                Bitmap image = BitmapFactory.decodeStream(in, null, options);
-                if (image == null || !"image/jpeg".equals(options.outMimeType)) throw new IllegalStateException("JPG");
-                if (i > 0) {
-                    int actual = image.getPixel(image.getWidth()/2, image.getHeight()/2);
-                    int expected = fixtureColor(i);
-                    if (Math.abs(Color.red(actual)-Color.red(expected)) > 8 || Math.abs(Color.green(actual)-Color.green(expected)) > 8)
-                        throw new IllegalStateException("order");
+                if (mime.equals("image/jxl") && !android.graphics.ImageDecoder.isMimeTypeSupported(mime)) {
+                    byte[] header = new byte[12];
+                    new java.io.DataInputStream(in).readFully(header);
+                    boolean raw = header[0] == (byte) 0xff && header[1] == 0x0a;
+                    if (!raw && !(header[4] == 'J' && header[5] == 'X' && header[6] == 'L' && header[7] == ' '))
+                        throw new IllegalStateException("JXL signature");
+                } else {
+                    BitmapFactory.Options options = new BitmapFactory.Options();
+                    Bitmap image = BitmapFactory.decodeStream(in, null, options);
+                    if (image == null || !mime.equals(options.outMimeType)) throw new IllegalStateException("JPG");
+                    if (i > 0) {
+                        int actual = image.getPixel(image.getWidth()/2, image.getHeight()/2);
+                        int expected = fixtureColor(i);
+                        if (Math.abs(Color.red(actual)-Color.red(expected)) > 8 || Math.abs(Color.green(actual)-Color.green(expected)) > 8)
+                            throw new IllegalStateException("order");
+                    }
+                    image.recycle();
                 }
-                image.recycle();
             }
             if (i == 0) {
                 MessageDigest digest = MessageDigest.getInstance("SHA-256");
@@ -179,6 +203,6 @@ public class ShareProbe extends Activity {
                 firstHash = hash.toString();
             }
         }
-        return multi ? "QA " + uris.size() + " JPG " + firstHash : "QA " + firstHash;
+        return multi ? "QA " + uris.size() + " " + extension.toUpperCase(Locale.ROOT) + " " + firstHash : "QA " + firstHash;
     }
 }

@@ -81,7 +81,7 @@ class PipelineTest {
         for (native in listOf(false, true)) {
             val p = profile.copy(native = native)
             val result = process(app, source, p)
-            val saved = saveJpeg(app, result.file)
+            val saved = saveImage(app, result.file)
             try {
                 val actual = app.contentResolver.openInputStream(saved)!!.use { android.media.ExifInterface(it) }
                 val coords = FloatArray(2)
@@ -180,11 +180,11 @@ class PipelineTest {
             val noStamp = process(app, source, p.copy(placement = Placement.OFF))
             assertEquals(960, noStamp.size.height)
             assertTrue(out.file.length() > 1000)
-            val saved = saveJpeg(app, out.file)
+            val saved = saveImage(app, out.file)
             try {
                 val imported = importPhoto(app, saved)
                 assertTrue(imported.file.readBytes().contentEquals(out.file.readBytes()))
-                val intent = shareJpeg(app, out.file)
+                val intent = shareImage(app, out.file)
                 val uri = intent.clipData!!.getItemAt(0).uri
                 assertTrue(intent.flags and android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
                 app.contentResolver.openInputStream(uri)!!.use { assertEquals(0xff, it.read()) }

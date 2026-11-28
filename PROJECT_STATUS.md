@@ -1,4 +1,4 @@
-# PicZipTo 1.3.2
+# PicZipTo 1.4.0
 
 | Meilenstein | Ergebnis | Nachweis |
 | --- | --- | --- |
@@ -26,3 +26,5 @@ Version 1.3.0 ergänzt die automatische Übergabe eingehender Galerieauswahlen, 
 Version 1.3.1 erhält beim Speichern und Weiterteilen den ursprünglichen Bildnamen. Präfix und Suffix sind je Profil frei kombinierbar. [Abnahme](docs/13_ACCEPTANCE.md#version-131)
 
 Version 1.3.2 erhält beim Speichern und Teilen die verfügbaren GPS-, Aufnahmezeit- und Kameradaten jedes Fotos. Die EXIF-Übernahme ist pro Profil abschaltbar. [Abnahme](docs/13_ACCEPTANCE.md#version-132)
+
+Version 1.4.0 ergänzt JPEG XL und AVIF als Eingabe- und Ausgabeformate mit Qualität, Kodieraufwand bzw. Tempo und AVIF-Farbabtastung. Vorhandene Profile behalten JPG. [Abnahme](docs/13_ACCEPTANCE.md#version-140)

@@ -8,6 +8,17 @@ import java.time.format.ResolverStyle
 
 fun readMetadata(file: File, name: String): PhotoMetadata {
     val exif = try { ExifInterface(file) } catch (_: java.io.IOException) { return PhotoMetadata(name) }
+    return readMetadata(exif, name)
+}
+
+internal fun readMetadata(tiff: ByteArray?, name: String): PhotoMetadata {
+    if (tiff == null) return PhotoMetadata(name)
+    val input = (byteArrayOf(69, 120, 105, 102, 0, 0) + tiff).inputStream()
+    return try { readMetadata(ExifInterface(input, ExifInterface.STREAM_TYPE_EXIF_DATA_ONLY), name) }
+    catch (_: java.io.IOException) { PhotoMetadata(name) }
+}
+
+private fun readMetadata(exif: ExifInterface, name: String): PhotoMetadata {
     val raw = exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL)?.trim()
     val format = DateTimeFormatter.ofPattern("uuuu:MM:dd HH:mm:ss").withResolverStyle(ResolverStyle.STRICT)
     val date = raw?.let { runCatching { LocalDateTime.parse(it, format) }.getOrNull() }

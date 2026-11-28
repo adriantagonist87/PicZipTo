@@ -39,13 +39,13 @@
     <string name="font_size" formatted="false">Schriftgröße (%)</string>
     <string name="padding" formatted="false">Innenabstand (%)</string>
     <string name="opacity" formatted="false">Deckkraft (%)</string>
-    <string name="sdr_notice">Ausgabe als SDR-JPG in sRGB. Erweiterte Farbräume und HDR werden auf den SDR-Bildinhalt reduziert.</string>
+    <string name="sdr_notice">Ausgabe in SDR und sRGB. Erweiterte Farbräume und HDR werden auf den SDR-Bildinhalt reduziert.</string>
     <string name="apply">Übernehmen</string>
     <string name="close">Schließen</string>
     <string name="prepare_photo">Foto vorbereiten</string>
     <string name="home_help">Ein Foto auswählen oder Bilder in der Galerie über „Teilen“ an PicZipTo senden.</string>
     <string name="processing">Foto wird verarbeitet …</string>
-    <string name="preview">JPG-Vorschau</string>
+    <string name="preview">%1$s-Vorschau</string>
     <string name="target_missed">Zielgröße mit der gewählten Mindestqualität nicht erreichbar.</string>
     <string name="pick_another">Anderes Foto auswählen</string>
     <string name="active_profile">Aktives Profil</string>
@@ -62,9 +62,9 @@
     <string name="light_stamp">Schwarz auf Weiß</string>
     <string name="dark_stamp">Weiß auf Schwarz</string>
     <string name="stamp_preview">Stempelvorschau</string>
-    <string name="output_image">Fertiges JPG</string>
+    <string name="output_image">Fertiges %1$s</string>
     <string name="open_detail">Detailansicht öffnen</string>
-    <string name="export_label">JPG-Export</string>
+    <string name="export_label">%1$s-Export</string>
     <string name="output_suffix">Dateinamen-Suffix</string>
     <string name="output_example">Dateiname: %1$s</string>
     <string name="keep_exif">EXIF mit Aufnahmezeit und GPS behalten</string>
@@ -72,7 +72,6 @@
     <string name="output_destination">Speicherort: Pictures/PicZipTo</string>
     <string name="compare">Vergleichen</string>
     <string name="original">Original</string>
-    <string name="jpeg">JPG</string>
     <string name="zoom_in">Vergrößern</string>
     <string name="zoom_out">Verkleinern</string>
     <string name="actual_pixels">100 %</string>
@@ -95,7 +94,7 @@
     <string name="open_editor">Im Editor öffnen</string>
     <string name="batch_target_missed">Bild %1$d von %2$d überschreitet die Zielgröße. Im Editor kannst du die Einstellungen anpassen.</string>
     <string name="full_original">Original im Vollbild</string>
-    <string name="full_jpg">JPG im Vollbild</string>
+    <string name="full_output">%1$s im Vollbild</string>
     <string name="image_tab">Bild</string>
     <string name="stamp_tab">Stempel</string>
     <string name="layout_tab">Layout</string>

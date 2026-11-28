@@ -32,3 +32,15 @@ Die Jpegli-Einstellung wird an `jpegli_set_quality` übergeben. Bei der gepinnte
 ## Lizenzhinweise
 
 This software is based in part on the work of the Independent JPEG Group. Die Lizenztexte, Patenthinweise und NDK-Notices werden in `assets/licenses/` in der APK mitgeliefert. AndroidX, Compose, Kotlin und kotlinx.coroutines werden unter Apache 2.0 verwendet. JUnit und AndroidX Test werden für die Entwicklung genutzt. Die beiden gelieferten Markenbilder sind projektgebundene Originale. [Mitgelieferte Hinweise](../app/src/main/assets/licenses/)
+
+## JPEG XL und AVIF
+
+`tools/build-formats.sh arm64-v8a` baut mit derselben NDK-, CMake- und Ninja-Konfiguration die zweite Bibliothek `libpiczipto_formats.so`. Das Skript prüft die Git-Revisionen und verwendet die zu libjxl gehörenden Submodule für Highway, Brotli und skcms. Die Builddatei schaltet Tools und Beispiele ab und bindet die Codecs und die C++-Laufzeit statisch ein. Die Release-APK enthält die Lizenz- und Patenttexte beider Codecs und ihrer mitgelieferten Bibliotheken.
+
+| Komponente | Release | Revision |
+| --- | --- | --- |
+| [libjxl](https://github.com/libjxl/libjxl/releases/tag/v0.13.0) | 0.13.0 | `5a7da83447212fe4900fc29ce97430b881caa67e` |
+| [libavif](https://github.com/AOMediaCodec/libavif/releases/tag/v1.4.2) | 1.4.2 | `c5240fc79fe5c2407e10afd35f5505ef6333ea49` |
+| [libaom](https://aomedia.googlesource.com/aom/+/refs/tags/v3.14.1) | 3.14.1 | `03087864cf4bea6abb0d28f95cf7843511413d8f` |
+
+Beide Encoder verwenden maximal zwei Worker pro Bild. Der Stapel verarbeitet Bilder nacheinander. JPEG XL nutzt das sRGB-Zielprofil des Decoders und die Orientierung des Codestreams. Für AVIF wird der Systemdecoder bevorzugt. Ohne passenden Systemdecoder kann die mitgelieferte Bibliothek gewöhnliche sRGB-Einzelbilder wie die eigenen Exporte öffnen. Der native Pfad prüft die Abmessungen vor der Bitmap-Allokation.

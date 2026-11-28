@@ -35,10 +35,21 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 // Bounds are fractions of the oriented photograph. The appended caption has no counterpart in the original.
-internal fun comparisonCrop(file: File, photo: Dimensions, bounds: RectF, viewport: IntSize): Bitmap {
+internal fun comparisonCrop(file: File, photo: Dimensions, bounds: RectF, viewport: IntSize, decoded: Bitmap? = null): Bitmap {
     val visibleWidth = photo.width * bounds.width()
     val visibleHeight = photo.height * bounds.height()
     val scale = minOf(1f, viewport.width / visibleWidth, viewport.height / visibleHeight)
+    if (decoded != null) {
+        val left = (bounds.left * photo.width).roundToInt().coerceIn(0, photo.width - 1)
+        val top = (bounds.top * photo.height).roundToInt().coerceIn(0, photo.height - 1)
+        val rect = Rect(left, top, (bounds.right * photo.width).roundToInt().coerceIn(left + 1, photo.width),
+            (bounds.bottom * photo.height).roundToInt().coerceIn(top + 1, photo.height))
+        val tile = Bitmap.createBitmap((rect.width() * scale).roundToInt().coerceAtLeast(1),
+            (rect.height() * scale).roundToInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+        android.graphics.Canvas(tile).drawBitmap(decoded, rect, Rect(0, 0, tile.width, tile.height),
+            android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG))
+        return tile
+    }
     return ImageDecoder.decodeBitmap(ImageDecoder.createSource(file)) { decoder, info, _ ->
         val width = (info.size.width * scale).roundToInt().coerceAtLeast(1)
         val height = (info.size.height * scale).roundToInt().coerceAtLeast(1)
@@ -55,7 +66,7 @@ internal fun comparisonCrop(file: File, photo: Dimensions, bounds: RectF, viewpo
 private fun halfExtent(pixels: Int, imagePixels: Int, scale: Float) =
     (pixels / (2f * imagePixels * scale)).coerceIn(0f, .5f)
 
-@Composable fun Comparison(source: File, result: ResultPhoto, modifier: Modifier = Modifier, expand: (Boolean) -> Unit) {
+@Composable fun Comparison(source: File, result: ResultPhoto, modifier: Modifier = Modifier, sourcePixels: Bitmap? = null, expand: (Boolean) -> Unit) {
     var viewport by remember { mutableStateOf(IntSize.Zero) }
     var requestedZoom by rememberSaveable(source.name) { mutableFloatStateOf(1f) }
     var centerX by rememberSaveable(source.name) { mutableFloatStateOf(.5f) }
@@ -96,8 +107,8 @@ private fun halfExtent(pixels: Int, imagePixels: Int, scale: Float) =
         }.conflate().collect { bounds ->
             try {
                 images = withContext(Dispatchers.IO) {
-                    comparisonCrop(source, original, bounds, viewport) to
-                        comparisonCrop(result.file, result.photoSize, bounds, viewport)
+                    comparisonCrop(source, original, bounds, viewport, sourcePixels) to
+                        comparisonCrop(result.file, result.photoSize, bounds, viewport, result.decodedOutput)
                 }
                 failed = false
             } catch (e: CancellationException) { throw e }
@@ -109,7 +120,7 @@ private fun halfExtent(pixels: Int, imagePixels: Int, scale: Float) =
     Column(modifier) {
         Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             for (left in listOf(true, false)) {
-                val label = stringResource(if (left) R.string.original else R.string.jpeg)
+                val label = if (left) stringResource(R.string.original) else result.format.title
                 Column(Modifier.weight(1f)) {
                     Text(label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 8.dp))
                     Box(Modifier.fillMaxSize().background(Color.White)

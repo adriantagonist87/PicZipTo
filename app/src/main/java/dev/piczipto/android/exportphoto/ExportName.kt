@@ -25,10 +25,11 @@ internal fun exportName(original: String, profile: Profile, copyNumber: Int = 1)
     val rawSuffix = profile.outputSuffix.replace(unsafe, "_").trimEnd(' ', '.')
     val counter = if (copyNumber > 1) " ($copyNumber)" else ""
     // Keep both affixes when possible, reserving room for the first source character.
-    val available = 255 - 4 - counter.length - minOf(4, stem.toByteArray().size)
+    val extension = "." + profile.format.extension
+    val available = 255 - extension.length - counter.length - minOf(4, stem.toByteArray().size)
     val prefix = rawPrefix.fitBytes(maxOf(available / 2, available - rawSuffix.toByteArray().size))
     val suffix = rawSuffix.fitBytes(available - prefix.toByteArray().size)
-    val ending = "$counter$suffix.jpg"
+    val ending = "$counter$suffix$extension"
     val budget = 255 - (prefix + ending).toByteArray(Charsets.UTF_8).size
     return prefix + stem.fitBytes(budget) + ending
 }

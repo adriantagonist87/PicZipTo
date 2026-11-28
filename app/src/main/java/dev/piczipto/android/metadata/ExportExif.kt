@@ -54,3 +54,27 @@ internal fun writeCaptureExif(file: File, attributes: Map<String, String>, width
         saveAttributes()
     }
 }
+
+// AndroidX serializes the selected tags into JPEG APP1. AVIF and JXL accept the
+// same TIFF payload, each with its own container framing. Build it once per photo.
+internal fun captureTiff(scratchDir: File, attributes: Map<String, String>, width: Int, height: Int): ByteArray? {
+    if (attributes.isEmpty()) return null
+    val file = File.createTempFile("exif-", ".jpg", scratchDir)
+    try {
+        val shell = android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)
+        try { file.outputStream().use { check(shell.compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, it)) } }
+        finally { shell.recycle() }
+        writeCaptureExif(file, attributes, width, height)
+        java.io.DataInputStream(file.inputStream().buffered()).use { input ->
+            check(input.readUnsignedShort() == 0xffd8)
+            while (true) {
+                val marker = input.readUnsignedShort()
+                check(marker in 0xffc0..0xfffe && marker != 0xffda && marker != 0xffd9) { "EXIF-Daten fehlen im Export." }
+                val segment = ByteArray(input.readUnsignedShort() - 2)
+                input.readFully(segment)
+                if (marker == 0xffe1 && segment.size > 6 && String(segment, 0, 6, Charsets.US_ASCII) == "Exif\u0000\u0000")
+                    return segment.copyOfRange(6, segment.size)
+            }
+        }
+    } finally { file.delete() }
+}

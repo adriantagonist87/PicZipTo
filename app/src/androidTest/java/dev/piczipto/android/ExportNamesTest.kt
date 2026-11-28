@@ -47,10 +47,10 @@ class ExportNamesTest {
                 val result = process(app, source, profile.copy(quality = quality))
                 result.preview.recycle()
                 outputs.add(result.file)
-                val uri = shareJpeg(app, result.file).clipData!!.getItemAt(0).uri
+                val uri = shareImage(app, result.file).clipData!!.getItemAt(0).uri
                 assertEquals(expected, displayName(uri))
                 assertEquals(expected, uri.lastPathSegment)
-                saved.add(saveJpeg(app, result.file))
+                saved.add(saveImage(app, result.file))
             }
             assertEquals(2, outputs.distinct().size)
             assertEquals(expected, displayName(saved.first()))

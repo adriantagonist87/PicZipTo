@@ -121,3 +121,7 @@ Originalbasierter JPG-Dateiname mit optionalem Präfix und Suffix beim Speichern
 ### Version 1.3.2
 
 Gespeicherte und geteilte JPGs übernehmen die standardisierten Aufnahme- und Standortdaten der jeweiligen Quelle. Der Profilstandard gilt auch beim Update bestehender Installationen. [Abnahme](13_ACCEPTANCE.md#version-132)
+
+### Version 1.4.0
+
+JPEG XL und AVIF sind in Editor, Profilen und automatischem Stapelversand verfügbar. [Abnahme](13_ACCEPTANCE.md#version-140)

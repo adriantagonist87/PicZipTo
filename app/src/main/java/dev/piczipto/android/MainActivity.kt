@@ -10,7 +10,7 @@ import androidx.activity.viewModels
 import androidx.core.content.IntentCompat
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.withResumed
-import dev.piczipto.android.exportphoto.shareJpegs
+import dev.piczipto.android.exportphoto.shareImages
 import dev.piczipto.android.ui.Workspace
 
 class MainActivity : ComponentActivity() {
@@ -27,7 +27,7 @@ class MainActivity : ComponentActivity() {
                     if (model.pendingShare !== files) return@withResumed
                     try {
                         val automatic = model.automaticSession
-                        val chooser = Intent.createChooser(shareJpegs(this@MainActivity, files), null)
+                        val chooser = Intent.createChooser(shareImages(this@MainActivity, files), null)
                         if (automatic) chooser.putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(componentName))
                         startActivity(chooser)
                         model.finishShare(true)

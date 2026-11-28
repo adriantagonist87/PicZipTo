@@ -37,7 +37,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.math.roundToInt
 
-@Composable fun DetailView(file: File, photo: Dimensions, label: String, close: () -> Unit) {
+@Composable fun DetailView(file: File, photo: Dimensions, label: String, decoded: Bitmap? = null, close: () -> Unit) {
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         val view = LocalView.current
         DisposableEffect(view) {
@@ -69,10 +69,10 @@ import kotlin.math.roundToInt
         LaunchedEffect(file, viewport) {
             if (fit <= 0f) return@LaunchedEffect
             try {
-                base = withContext(Dispatchers.IO) { comparisonCrop(file, photo, whole, viewport) }
+                base = withContext(Dispatchers.IO) { comparisonCrop(file, photo, whole, viewport, decoded) }
                 snapshotFlow { bounds() }.conflate().collect { visible ->
                     tile = if (visible == whole) null else withContext(Dispatchers.IO) {
-                        visible to comparisonCrop(file, photo, visible, viewport)
+                        visible to comparisonCrop(file, photo, visible, viewport, decoded)
                     }
                 }
             } catch (e: CancellationException) { throw e }

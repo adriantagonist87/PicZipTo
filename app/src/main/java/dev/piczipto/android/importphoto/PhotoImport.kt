@@ -1,5 +1,9 @@
 package dev.piczipto.android.importphoto
 
+import android.graphics.Bitmap
+import android.graphics.ImageDecoder
+import dev.piczipto.android.processing.codec.ModernCodecs
+import dev.piczipto.android.profile.PhotoFormat
 import android.content.Context
 import android.Manifest
 import android.content.pm.PackageManager
@@ -15,7 +19,7 @@ import java.io.InputStream
 
 data class SourcePhoto(
     val file: File, val metadata: PhotoMetadata,
-    val inputUri: Uri? = null, val originalChecked: Boolean = false,
+    val inputUri: Uri? = null, val originalChecked: Boolean = false, val decoded: Bitmap? = null,
 ) {
     val canRequestGps get() = metadata.gps.isEmpty() && !originalChecked && supportsOriginal(inputUri)
 }
@@ -70,5 +74,19 @@ suspend fun importPhoto(context: Context, uri: Uri): SourcePhoto {
             if (it.moveToFirst()) it.getString(0)?.take(255) else null
         }
     }.getOrNull().orEmpty()
-    return SourcePhoto(file, readMetadata(file, name), uri, original)
+    try { return sourceFromFile(file, name, uri, original) }
+    catch (e: Throwable) { file.delete(); throw e }
+}
+
+internal fun sourceFromFile(file: File, name: String, uri: Uri?, original: Boolean): SourcePhoto {
+    val format = ModernCodecs.identify(file)
+    if (format == null) return SourcePhoto(file, readMetadata(file, name), uri, original)
+    if (format == PhotoFormat.AVIF && ImageDecoder.isMimeTypeSupported(format.mime)) {
+        val tiff = ModernCodecs.avifExif(file)
+        val meta = if (tiff != null) readMetadata(tiff, name) else readMetadata(file, name)
+        return SourcePhoto(file, meta, uri, original)
+    }
+    val tiff = arrayOfNulls<ByteArray>(1)
+    val pixels = ModernCodecs.decode(file, format, tiff)
+    return SourcePhoto(file, readMetadata(tiff[0], name), uri, original, pixels)
 }

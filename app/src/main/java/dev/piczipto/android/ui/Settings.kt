@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import dev.piczipto.android.processing.codec.ModernCodecs
 import dev.piczipto.android.processing.codec.Jpegli
 import dev.piczipto.android.EditorModel
 import dev.piczipto.android.profile.*
@@ -150,11 +151,19 @@ private val draftSaver = Saver<Profile, String>(save = { it.json().toString() },
     SideEffect { onValid(draft.targetBytes == 0L || parsedTarget != null) }
     Column(Modifier.fillMaxWidth()) {
         profilePicker?.invoke()
+        if (ModernCodecs.available) Choice("Dateiformat", PhotoFormat.entries, draft.format, { it.title }) {
+            change(draft.copy(format = it))
+        }
         Choice(stringResource(R.string.max_edge), Profile.edges, draft.edge, {
             if (it == 0) stringResource(R.string.original_size) else "$it px"
         }) { change(draft.copy(edge = it)) }
         if (draft.targetBytes == 0L) {
-            IntSlider(stringResource(if (draft.native && Jpegli.available) R.string.jpegli_quality else R.string.jpeg_quality), draft.quality, 40..100) { change(draft.copy(quality = it)) }
+            val label = when (draft.format) {
+                PhotoFormat.JPEG -> stringResource(if (draft.native && Jpegli.available) R.string.jpegli_quality else R.string.jpeg_quality)
+                PhotoFormat.JXL -> "Qualität (100 = verlustfrei)"
+                PhotoFormat.AVIF -> "AVIF-Qualität"
+            }
+            IntSlider(label, draft.quality, 40..100) { change(draft.copy(quality = it)) }
         } else {
             Choice(stringResource(R.string.unit), listOf("KB", "MB"), unit, { it }) { unit = it }
             OutlinedTextField(targetInput, { input ->
@@ -171,9 +180,18 @@ private val draftSaver = Saver<Profile, String>(save = { it.json().toString() },
             { stringResource(listOf(R.string.sharp_off, R.string.sharp_low, R.string.sharp_medium, R.string.sharp_high)[it]) }) {
             change(draft.copy(sharpening = it))
         }
-        if (Jpegli.available) Choice(stringResource(R.string.encoder), listOf(false, true), draft.native, { if (it) "Jpegli" else "Android-JPEG" }) {
-            change(draft.copy(native = it))
-        } else Text(stringResource(R.string.encoder_fallback))
+        when (draft.format) {
+            PhotoFormat.JXL -> IntSlider("Kodieraufwand", draft.jxlEffort, 1..9) { change(draft.copy(jxlEffort = it)) }
+            PhotoFormat.AVIF -> {
+                IntSlider("Kodiertempo", draft.avifSpeed, 1..9) { change(draft.copy(avifSpeed = it)) }
+                Choice("Farbabtastung", listOf(false, true), draft.avif444, { if (it) "4:4:4 · volle Farbe" else "4:2:0 · kompakt" }) {
+                    change(draft.copy(avif444 = it))
+                }
+            }
+            PhotoFormat.JPEG -> if (Jpegli.available) Choice(stringResource(R.string.encoder), listOf(false, true), draft.native, { if (it) "Jpegli" else "Android-JPEG" }) {
+                change(draft.copy(native = it))
+            } else Text(stringResource(R.string.encoder_fallback))
+        }
         Choice(stringResource(R.string.method), listOf(false, true), draft.targetBytes > 0, { stringResource(if (it) R.string.target_size else R.string.manual_quality) }) {
             change(draft.copy(targetBytes = if (it) 500_000L else 0L))
         }
@@ -239,7 +257,7 @@ private val draftSaver = Saver<Profile, String>(save = { it.json().toString() },
         TextSetting(stringResource(R.string.output_name), draft.outputPrefix, 48, singleLine = true) { change(draft.copy(outputPrefix = it)) }
         TextSetting(stringResource(R.string.output_suffix), draft.outputSuffix, 48, singleLine = true) { change(draft.copy(outputSuffix = it)) }
         Text(stringResource(R.string.output_example, exportName(sourceName ?: "IMG_1234.jpg", draft)), style = MaterialTheme.typography.bodySmall)
-        Text(stringResource(R.string.output_destination), style = MaterialTheme.typography.bodySmall)
+        Text(if (draft.format == PhotoFormat.JPEG) stringResource(R.string.output_destination) else "Speicherort: Pictures/PicZipTo, bei fehlender Systemunterstützung Download/PicZipTo", style = MaterialTheme.typography.bodySmall)
         Text(stringResource(R.string.sdr_notice), style = MaterialTheme.typography.bodySmall)
     }
 }

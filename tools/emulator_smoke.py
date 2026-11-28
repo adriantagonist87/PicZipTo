@@ -1,5 +1,6 @@
 """Exercise SAF, Android share-in, MediaStore and outbound Sharesheet on a test AVD."""
 import argparse
+import json
 import hashlib
 import re
 import subprocess
@@ -12,6 +13,8 @@ parser = argparse.ArgumentParser()
 parser.add_argument("adb")
 parser.add_argument("serial")
 parser.add_argument("fixture", type=Path)
+parser.add_argument("--format", choices=["JPG", "JPEG XL", "AVIF"], default="JPG")
+parser.add_argument("--exiftool", help="Independent host-side checker for modern-format synthetic attachments")
 parser.add_argument("--probe", action="store_true", help="Use the installed androidTest app as sender and recipient")
 parser.add_argument("--capture-exif", action="store_true", help="Verify per-image GPS and capture tags from the recipient UID")
 parser.add_argument("--encoder", choices=["Jpegli", "Fallback"], help="Select the balanced profile and a size target through the UI")
@@ -25,6 +28,10 @@ parser.add_argument("--compare", action="store_true", help="Exercise the synchro
 parser.add_argument("--multi", action="store_true", help="Share two images through the test APK and Android chooser")
 parser.add_argument("--batch", type=int, choices=range(2, 41), metavar="N", help="Forward N images directly, without browsing or saving")
 args = parser.parse_args()
+extension = {"JPG": "jpg", "JPEG XL": "jxl", "AVIF": "avif"}[args.format]
+output_mime = "image/jpeg" if extension == "jpg" else "image/" + extension
+if args.capture_exif and extension != "jpg" and not args.exiftool:
+    parser.error("Modern --capture-exif requires --exiftool")
 count = args.batch or (2 if args.multi else 1)
 share_label = f"{count} Bilder teilen" if count > 1 else "Teilen"
 if args.capture_exif and (not args.probe or args.fixture.name != "label-gps.jpg"):
@@ -115,16 +122,45 @@ def configure_affixes(prefix, suffix):
         if value:
             shell("input", "text", value)
         tap(label("Übernehmen"))
-    label("Dateiname: " + prefix + "IMG_1234" + suffix + ".jpg")
+    label("Dateiname: " + prefix + "IMG_1234" + suffix + "." + extension)
     tap(label("Übernehmen"))
 
 def verify_names():
     if args.affixes:
         start, end = args.affixes
         stems = [Path(filename).stem] + [second_name + "-" + str(i) for i in range(1, count)]
-        names = [start + stem + end + ".jpg" for stem in stems]
+        names = [start + stem + end + "." + extension for stem in stems]
         wait_node(lambda n: n["content-desc"] == " | ".join(names))
         print(args.serial, count, "attachment name(s) confirmed via recipient DISPLAY_NAME")
+
+def configure_format(value):
+    tap(label("Einstellungen"))
+    tap(label("Bild"))
+    field = wait_node(lambda n: n["text"].split("  ▾")[0] in ("JPG", "AVIF", "JPEG XL") and "▾" in n["text"])
+    previous = field["text"].split("  ▾")[0]
+    if previous != value:
+        tap(field)
+        tap(label(value))
+    tap(label("Übernehmen"))
+    return previous
+
+def check_received_exif():
+    if extension == "jpg" or not args.capture_exif:
+        return
+    for i in range(count):
+        path = f"cache/qa-received-{i}.{extension}"
+        data = adb("exec-out", "run-as", args.probe_package, "cat", path)
+        row = json.loads(subprocess.run([args.exiftool, "-j", "-n", "-MIMEType", "-GPSLatitude",
+            "-GPSLongitude", "-DateTimeOriginal", "-Model", "-ImageWidth", "-ImageHeight", "-"],
+            input=data, capture_output=True, check=True).stdout)[0]
+        assert row["MIMEType"] == output_mime and row["ImageWidth"] > 0 and row["ImageHeight"] > 0
+        assert abs(row["GPSLatitude"] - (1.2 if i == 0 else -(1 + i/60))) < .00001
+        assert abs(row["GPSLongitude"] - (-2.5 if i == 0 else 2)) < .00001
+        assert row.get("DateTimeOriginal") == (None if i == 0 else f"2001:02:03 04:05:{i:02}")
+        if i:
+            assert row["Model"] == f"QA-{i}"
+        shell("run-as", args.probe_package, "rm", path)
+    print(args.serial, count, args.format, "attachments independently verified with ExifTool")
 
 def automatic_option(enabled):
     tap(label("Einstellungen"))
@@ -160,6 +196,8 @@ try:
     shell("wm", "dismiss-keyguard")
     shell("am", "force-stop", package)
     shell("am", "start", "-f", "0x10008000", "-n", package+"/.MainActivity")
+    if args.format != "JPG":
+        previous_format = configure_format(args.format)
     if args.affixes:
         configure_affixes(*args.affixes)
     if args.automatic:
@@ -193,8 +231,9 @@ try:
         tap(wait_node(lambda n: n["content-desc"] in ("Show roots", "Navigation öffnen", "Stammverzeichnisse anzeigen")))
         tap(wait_node(lambda n: n["text"] == "Downloads"))
         tap(wait_node(lambda n: n["text"] == filename or filename in n["content-desc"]))
-        label("JPG-Vorschau")
+        label(args.format + "-Vorschau")
         extra = ["--es", "qaPrefix", second_name, "--ei", "qaCount", str(count)] if count > 1 else []
+        extra += ["--es", "qaOutputType", output_mime]
         if args.capture_exif:
             extra += ["--ez", "qaCaptureExif", "true"]
         shell("am", "start", "-n", args.probe_package+"/dev.piczipto.qa.ShareProbe", "-a", "dev.piczipto.qa.SEND",
@@ -208,23 +247,24 @@ try:
     if args.automatic:
         # The SAF picker above still opened the editor; this incoming share must skip it.
         tap(chooser_target("PicZipTo QA"))
-        prefix = f"QA {count} JPG " if count > 1 else "QA "
+        prefix = f"QA {count} {extension.upper()} " if count > 1 else "QA "
         wait_node(lambda n: n["text"].startswith(prefix) and len(n["text"]) == len(prefix) + 64)
         verify_names()
+        check_received_exif()
         assert saved_rows() == original_rows
         assert hashlib.sha256(adb("exec-out", "content", "read", "--uri", uri)).digest() == hashlib.sha256(source).digest()
-        print(args.serial, count, "automatic JPG(s), recipient, order, grants and original verified")
+        print(args.serial, count, args.format, "automatic outputs, recipient, order, grants and original verified")
         raise SystemExit(0)
-    label("JPG-Vorschau")
+    label(args.format + "-Vorschau")
     if count > 1:
         label(f"Bild 1 von {count}")
     if args.multi:
         tap(label("Weiter"))
         label("Bild 2 von 2")
-        label("Fertiges JPG")
+        label("Fertiges " + args.format)
         tap(label("Zurück"))
         label("Bild 1 von 2")
-    label("Fertiges JPG")
+    label("Fertiges " + args.format)
     if args.compare:
         tap(label("Vergleichen"))
         label("Original")
@@ -232,7 +272,7 @@ try:
         tap(label("Vergrößern"))
         wait_node(lambda n: n["content-desc"].startswith("Zoom "))
         # The images expose their labels as descriptions, independently of the headers.
-        pane = wait_node(lambda n: n["content-desc"] == "JPG")
+        pane = wait_node(lambda n: n["content-desc"] == args.format)
         x, y, x2, y2 = map(int, re.findall(r"\d+", pane["bounds"]))
         shell("input", "swipe", str((x+x2)//2), str((y+y2)//2), str(x+10), str(y+10), "280")
         tap(find_control(lambda n: "▾" in n["text"] and (" px" in n["text"] or "Originalgröße" in n["text"])))
@@ -250,7 +290,7 @@ try:
         tap(label("100 %"))
         label("Zoom 100 %")
         panes = [list(map(int, re.findall(r"\d+", wait_node(lambda n: n["content-desc"] == name)["bounds"])))
-                 for name in ("Original", "JPG")]
+                 for name in ("Original", args.format)]
         normal = pane_hashes(panes)
         tap(label("1.500 %"))
         label("Zoom 1500 %")
@@ -307,7 +347,7 @@ try:
         time.sleep(.7)
         shell("am", "kill", package)
         shell("am", "start", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-n", package+"/.MainActivity")
-        label("JPG-Vorschau")
+        label(args.format + "-Vorschau")
     if args.encoder:
         wait_node(lambda n: args.encoder in n["text"] and "ms" in n["text"])
     if args.rotate:
@@ -338,22 +378,26 @@ try:
             time.sleep(.2)
         assert saved
         output = adb("exec-out", "content", "read", "--uri", saved)
-        assert output[:2] == b"\xff\xd8" and output[-2:] == b"\xff\xd9"
+        if extension == "jpg":
+            assert output[:2] == b"\xff\xd8" and output[-2:] == b"\xff\xd9"
+        else:
+            assert len(output) > 20
     public_before_share = saved_rows()
     tap(label(share_label))
     wait_node(lambda n: "resolver" in n["package"] or n["package"] == "android" and "chooser" in n["resource-id"], timeout=120 if count > 1 else 30)
     if args.probe:
         tap(chooser_target("PicZipTo QA"))
-        prefix = f"QA {count} JPG " if count > 1 else "QA "
+        prefix = f"QA {count} {extension.upper()} " if count > 1 else "QA "
         if saved:
             label(prefix + hashlib.sha256(output).hexdigest())
         else:
             wait_node(lambda n: n["text"].startswith(prefix) and len(n["text"]) == len(prefix) + 64)
         verify_names()
+        check_received_exif()
         assert saved_rows() == public_before_share
     assert hashlib.sha256(adb("exec-out", "content", "read", "--uri", uri)).digest() == hashlib.sha256(source).digest()
     action = "ACTION_SEND_MULTIPLE" if count > 1 else "ACTION_SEND"
-    print(args.serial, mime, action, count, "JPG(s), chooser, grants and original SHA-256 passed")
+    print(args.serial, output_mime, action, count, "attachments, chooser, grants and original SHA-256 passed")
     shell("input", "keyevent", "KEYCODE_BACK")
     # Only remove the synthetic rows created by this test.
     if saved: shell("content", "delete", "--uri", saved)
@@ -363,7 +407,10 @@ finally:
         shell("content", "delete", "--uri", collection, "--where", "\"_display_name LIKE '" + second_name + "-%.jpg'\"")
     if args.probe:
         shell("rm", picker_file)
-    if args.automatic and "previous_automatic" in locals():
+    if "previous_format" in locals() or "previous_automatic" in locals():
         shell("am", "force-stop", package)
         shell("am", "start", "-f", "0x10008000", "-n", package+"/.MainActivity")
-        automatic_option(previous_automatic)
+        if "previous_automatic" in locals():
+            automatic_option(previous_automatic)
+        if "previous_format" in locals():
+            configure_format(previous_format)

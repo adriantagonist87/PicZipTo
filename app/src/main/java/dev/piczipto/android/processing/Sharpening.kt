@@ -9,6 +9,14 @@ import kotlin.math.roundToInt
 /** Filter native source samples, then integrate their area into the output grid. */
 @Suppress("DEPRECATION")
 internal fun sharpenBeforeResize(source: SourcePhoto, edge: Int, level: Int, checkActive: () -> Unit): Rendered {
+    source.decoded?.let { pixels ->
+        val dimensions = Dimensions(pixels.width, pixels.height)
+        val filtered = sharpenStrips(dimensions, edge, level, checkActive) { region ->
+            val tile = Bitmap.createBitmap(pixels, region.left, region.top, region.width(), region.height())
+            if (tile === pixels) requireNotNull(pixels.copy(Bitmap.Config.ARGB_8888, false)) else tile
+        }
+        return Rendered(filtered, dimensions)
+    }
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeFile(source.file.path, bounds)
     if (bounds.outMimeType == "image/jpeg") {
@@ -48,7 +56,7 @@ internal fun sharpenBeforeResize(source: SourcePhoto, edge: Int, level: Int, che
     val input = ImageDecoder.createSource(source.file)
     lateinit var dimensions: Dimensions
     ImageDecoder.decodeBitmap(input) { decoder, info, _ ->
-        require(info.mimeType in setOf("image/heic", "image/heif", "image/png", "image/webp")) { "Dieses Bildformat wird nicht unterstützt." }
+        require(info.mimeType in setOf("image/heic", "image/heif", "image/png", "image/webp", "image/avif")) { "Dieses Bildformat wird nicht unterstützt." }
         dimensions = Dimensions(info.size.width, info.size.height)
         decoder.setTargetSize(1, 1)
         decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE

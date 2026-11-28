@@ -44,7 +44,12 @@ fun shortBytes(value: Long): String = if (value >= 1_000_000) String.format(Loca
 @Composable fun Workspace(model: EditorModel) {
     var editing by rememberSaveable(model.openSequence) { mutableStateOf(false) }
     val choose = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { if (it != null) model.open(it) }
-    val pick = { choose.launch(arrayOf("image/jpeg", "image/heic", "image/heif", "image/png", "image/webp")); Unit }
+    val pick = {
+        val types = mutableListOf("image/jpeg", "image/heic", "image/heif", "image/png", "image/webp", "image/jxl", "image/avif")
+        // Some document providers classify JPEG XL as a generic file on older Android versions.
+        if (!android.webkit.MimeTypeMap.getSingleton().hasMimeType("image/jxl")) types.add("application/octet-stream")
+        choose.launch(types.toTypedArray())
+    }
     val context = LocalContext.current
     var permissionPhoto by rememberSaveable { mutableStateOf<String?>(null) }
     val locationAccess = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -115,7 +120,7 @@ fun shortBytes(value: Long): String = if (value >= 1_000_000) String.format(Loca
                     var loadingLogo by remember(photo.file) { mutableStateOf(false) }
                     val result = model.result
                     EditorLayout(viewer = { modifier ->
-                        PhotoPreview(photo, result, model.busy, modifier)
+                        PhotoPreview(photo, result, model.profile.format.title, model.busy, modifier)
                     }, controls = { modifier ->
                         ConversionControls(model, photo, result, modifier, pick, { targetValid = it }, { loadingLogo = it }) {
                             val permission = Manifest.permission.ACCESS_MEDIA_LOCATION
@@ -184,22 +189,24 @@ fun shortBytes(value: Long): String = if (value >= 1_000_000) String.format(Loca
     }
 }
 
-@Composable private fun PhotoPreview(photo: SourcePhoto, result: ResultPhoto?, busy: Boolean, modifier: Modifier) {
+@Composable private fun PhotoPreview(photo: SourcePhoto, result: ResultPhoto?, selectedFormat: String, busy: Boolean, modifier: Modifier) {
     var compare by rememberSaveable { mutableStateOf(false) }
     var expanded by rememberSaveable(photo.file.name) { mutableStateOf<String?>(null) }
+    val format = result?.format?.title ?: selectedFormat
     if (expanded != null && result != null) {
         val original = expanded == "original"
         DetailView(if (original) photo.file else result.file, if (original) result.original else result.size,
-            stringResource(if (original) R.string.full_original else R.string.full_jpg)) { expanded = null }
+            if (original) stringResource(R.string.full_original) else stringResource(R.string.full_output, format),
+            if (original) photo.decoded else result.decodedOutput) { expanded = null }
     }
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Row {
-            FilterChip(selected = !compare, onClick = { compare = false }, label = { Text(stringResource(R.string.preview)) })
+            FilterChip(selected = !compare, onClick = { compare = false }, label = { Text(stringResource(R.string.preview, format)) })
             Spacer(Modifier.width(8.dp))
             FilterChip(selected = compare, onClick = { compare = true }, label = { Text(stringResource(R.string.compare)) })
         }
-        if (result != null && compare) Comparison(photo.file, result, Modifier.weight(1f)) { left -> expanded = if (left) "original" else "jpg" }
-        else if (result != null) Image(result.preview.asImageBitmap(), stringResource(R.string.output_image),
+        if (result != null && compare) Comparison(photo.file, result, Modifier.weight(1f), photo.decoded) { left -> expanded = if (left) "original" else "jpg" }
+        else if (result != null) Image(result.preview.asImageBitmap(), stringResource(R.string.output_image, format),
             Modifier.fillMaxWidth().weight(1f).clickable(onClickLabel = stringResource(R.string.open_detail)) { expanded = "jpg" })
         else Spacer(Modifier.weight(1f))
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().height(4.dp).semanticsLabel(stringResource(R.string.processing)))
@@ -222,7 +229,7 @@ fun shortBytes(value: Long): String = if (value >= 1_000_000) String.format(Loca
         var export by rememberSaveable { mutableStateOf(false) }
         OutlinedButton(onClick = { stamp = !stamp }, Modifier.fillMaxWidth(), enabled = !loadingLogo) { Text(stringResource(R.string.stamp_frame)) }
         if (stamp) StampControls(model, model.profile, { model.applyProfile(it) }) { loadingLogo = it; onLogoLoading(it) }
-        OutlinedButton(onClick = { export = !export }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.export_label)) }
+        OutlinedButton(onClick = { export = !export }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.export_label, model.profile.format.title)) }
         if (export) ExportControls(model.profile, photo.metadata.filename) { model.applyProfile(it) }
         val meta = photo.metadata
         Text(listOf(if (meta.captured == null) "Aufnahmezeit fehlt" else meta.date + " " + meta.time,
@@ -255,7 +262,7 @@ fun shortBytes(value: Long): String = if (value >= 1_000_000) String.format(Loca
     }
 }
 
-fun profileSummary(p: Profile) = p.name + " · " + (if (p.edge == 0) "Originalgröße" else "${p.edge} px") + (if (p.targetBytes > 0) " · Ziel " + shortBytes(p.targetBytes) else " · Q " + p.quality)
+fun profileSummary(p: Profile) = p.name + (if (p.format == dev.piczipto.android.profile.PhotoFormat.JPEG) "" else " · " + p.format.title) + " · " + (if (p.edge == 0) "Originalgröße" else "${p.edge} px") + (if (p.targetBytes > 0) " · Ziel " + shortBytes(p.targetBytes) else " · Q " + p.quality)
 
 @Composable fun Toggle(label: String, value: Boolean, change: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value, role = Role.Switch, onValueChange = change),

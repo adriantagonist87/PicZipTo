@@ -9,9 +9,8 @@ import androidx.lifecycle.viewModelScope
 import dev.piczipto.android.exportphoto.deleteExportFile
 import dev.piczipto.android.exportphoto.nextExportName
 import dev.piczipto.android.exportphoto.pruneCache
-import dev.piczipto.android.exportphoto.saveJpeg
+import dev.piczipto.android.exportphoto.saveImage
 import dev.piczipto.android.importphoto.*
-import dev.piczipto.android.metadata.readMetadata
 import dev.piczipto.android.processing.*
 import dev.piczipto.android.profile.*
 import kotlinx.coroutines.*
@@ -62,7 +61,7 @@ class EditorModel(private val app: Application, private val saved: SavedStateHan
             runJob {
                 val restored = withContext(worker) {
                     check(file.isFile) { "Die temporäre Datei ist abgelaufen. Bitte das Foto erneut auswählen." }
-                    SourcePhoto(file, readMetadata(file, saved.get<String>("name").orEmpty()),
+                    sourceFromFile(file, saved.get<String>("name").orEmpty(),
                         saved.get<String>("inputUri")?.let(Uri::parse), saved.get<Boolean>("originalChecked") ?: false)
                 }
                 photo = restored
@@ -229,7 +228,7 @@ class EditorModel(private val app: Application, private val saved: SavedStateHan
                                 if (current == null && settings.targetBytes > 0 && file.length() > settings.targetBytes)
                                     throw TargetSizeMissed()
                             } }
-                            finally { source.file.delete() }
+                            finally { source.decoded?.recycle(); source.file.delete() }
                         }
                     }
                 }
@@ -304,8 +303,9 @@ class EditorModel(private val app: Application, private val saved: SavedStateHan
         savingFile = file
         viewModelScope.launch {
             try {
-                withContext(Dispatchers.IO) { saveJpeg(app, file) }
-                message = "JPG in Pictures/PicZipTo gespeichert."
+                val uri = withContext(Dispatchers.IO) { saveImage(app, file) }
+                val directory = if (uri.pathSegments.contains("downloads")) "Download" else "Pictures"
+                message = "${PhotoFormat.fromName(file.name)?.title} in $directory/PicZipTo gespeichert."
             } catch (_: Exception) { message = "Speichern fehlgeschlagen. Bitte freien Speicher prüfen." }
             finally { saving = false; savingFile = null }
         }
