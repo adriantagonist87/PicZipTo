@@ -230,7 +230,8 @@ try:
     if args.probe:
         tap(wait_node(lambda n: n["content-desc"] in ("Show roots", "Navigation öffnen", "Stammverzeichnisse anzeigen")))
         tap(wait_node(lambda n: n["text"] == "Downloads"))
-        tap(wait_node(lambda n: n["text"] == filename or filename in n["content-desc"]))
+        # DocumentsUI exposes a separate thumbnail action that only previews the file.
+        tap(wait_node(lambda n: n["text"] == filename or n["content-desc"].startswith(filename)))
         label(args.format + "-Vorschau")
         extra = ["--es", "qaPrefix", second_name, "--ei", "qaCount", str(count)] if count > 1 else []
         extra += ["--es", "qaOutputType", output_mime]
