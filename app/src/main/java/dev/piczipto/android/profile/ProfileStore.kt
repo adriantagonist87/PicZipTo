@@ -5,7 +5,7 @@ import org.json.JSONObject
 
 fun Profile.json() = JSONObject().apply {
     put("outputPrefix", outputPrefix); put("outputSuffix", outputSuffix)
-    put("format", format.name); put("jxlEffort", jxlEffort); put("avifSpeed", avifSpeed); put("avif444", avif444)
+    put("format", format.name); put("jxlEffort", jxlEffort)
     put("keepExif", keepExif); put("sharpening", sharpening)
     put("version", 1); put("name", name); put("edge", edge); put("quality", quality)
     put("date", date); put("time", time); put("gps", gps); put("placement", placement.name); put("corner", corner.name)
@@ -14,13 +14,22 @@ fun Profile.json() = JSONObject().apply {
     put("native", native); put("targetBytes", targetBytes); put("minimum", minimum)
 }
 
+// Also used when Android restores an editor draft from the previous version.
+private fun migrateFormat(json: JSONObject): Boolean {
+    if (json.optInt("version", 1) != 1) return false
+    val replaced = json.optString("format") == "AVIF"
+    if (replaced) json.put("format", PhotoFormat.JXL.name)
+    val speed = json.remove("avifSpeed")
+    val chroma = json.remove("avif444")
+    return replaced || speed != null || chroma != null
+}
+
 fun profileFrom(json: JSONObject, base: Profile): Profile {
     if (json.optInt("version", 1) != 1) return base
+    migrateFormat(json)
     return base.copy(
         format = PhotoFormat.entries.find { it.name == json.optString("format") } ?: base.format,
         jxlEffort = json.optInt("jxlEffort", base.jxlEffort).coerceIn(1, 9),
-        avifSpeed = json.optInt("avifSpeed", base.avifSpeed).coerceIn(1, 9),
-        avif444 = json.optBoolean("avif444", base.avif444),
         keepExif = json.optBoolean("keepExif", base.keepExif),
         outputPrefix = json.optString("outputPrefix", json.optString("outputName", base.outputPrefix)).take(48),
         outputSuffix = json.optString("outputSuffix", base.outputSuffix).take(48),
@@ -41,6 +50,18 @@ fun profileFrom(json: JSONObject, base: Profile): Profile {
 
 class ProfileStore(context: Context) {
     private val prefs = context.getSharedPreferences("profiles-v1", 0)
+    init {
+        if (!prefs.getBoolean("migratedFormat141", false)) {
+            val edit = prefs.edit()
+            for ((key, entry) in prefs.all) {
+                if (!key.startsWith("p:") || entry !is String) continue
+                val json = runCatching { JSONObject(entry) }.getOrNull() ?: continue
+                if (migrateFormat(json)) edit.putString(key, json.toString())
+            }
+            edit.putBoolean("migratedFormat141", true).apply()
+        }
+    }
+
     var automaticSharing: Boolean
         get() = prefs.getBoolean("automaticSharing", false)
         set(value) { prefs.edit().putBoolean("automaticSharing", value).apply() }

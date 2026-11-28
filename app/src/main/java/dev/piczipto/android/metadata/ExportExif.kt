@@ -55,8 +55,7 @@ internal fun writeCaptureExif(file: File, attributes: Map<String, String>, width
     }
 }
 
-// AndroidX serializes the selected tags into JPEG APP1. AVIF and JXL accept the
-// same TIFF payload, each with its own container framing. Build it once per photo.
+// JPEG XL embeds the TIFF payload of JPEG APP1 in an Exif box. Build it once per photo.
 internal fun captureTiff(scratchDir: File, attributes: Map<String, String>, width: Int, height: Int): ByteArray? {
     if (attributes.isEmpty()) return null
     val file = File.createTempFile("exif-", ".jpg", scratchDir)

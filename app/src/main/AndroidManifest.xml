@@ -10,7 +10,12 @@
                 <action android:name="android.intent.action.SEND" />
                 <action android:name="android.intent.action.SEND_MULTIPLE" />
                 <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="image/*" />
+                <data android:mimeType="image/jpeg" />
+                <data android:mimeType="image/heic" />
+                <data android:mimeType="image/heif" />
+                <data android:mimeType="image/png" />
+                <data android:mimeType="image/webp" />
+                <data android:mimeType="image/jxl" />
             </intent-filter>
         </activity>
         <provider android:name=".exportphoto.ExportProvider" android:authorities="${applicationId}.exports" android:exported="false" android:grantUriPermissions="true">

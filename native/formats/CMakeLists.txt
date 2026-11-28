@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(piczipto_formats LANGUAGES C CXX)
+project(piczipto_jxl LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
@@ -8,12 +8,8 @@ foreach(feature TOOLS DOXYGEN MANPAGES BENCHMARK EXAMPLES JNI SJPEG OPENEXR TCMA
     set(JPEGXL_ENABLE_${feature} OFF CACHE BOOL "" FORCE)
 endforeach()
 set(JPEGXL_ENABLE_SKCMS ON CACHE BOOL "" FORCE)
-set(FETCHCONTENT_SOURCE_DIR_LIBAOM "${DEPS}/libavif/ext/aom" CACHE PATH "" FORCE)
-set(AVIF_CODEC_AOM LOCAL CACHE STRING "" FORCE)
-set(AVIF_LIBYUV OFF CACHE STRING "" FORCE)
 add_subdirectory("${DEPS}/libjxl" jxl-src EXCLUDE_FROM_ALL)
-add_subdirectory("${DEPS}/libavif" avif-src EXCLUDE_FROM_ALL)
-add_library(piczipto_formats SHARED formats.cpp)
-target_link_libraries(piczipto_formats PRIVATE jxl jxl_threads avif jnigraphics)
-target_link_options(piczipto_formats PRIVATE "-Wl,--exclude-libs,ALL" "-Wl,-z,max-page-size=16384"
+add_library(piczipto_jxl SHARED formats.cpp)
+target_link_libraries(piczipto_jxl PRIVATE jxl jxl_threads jnigraphics)
+target_link_options(piczipto_jxl PRIVATE "-Wl,--exclude-libs,ALL" "-Wl,-z,max-page-size=16384"
     "-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/exports.map")

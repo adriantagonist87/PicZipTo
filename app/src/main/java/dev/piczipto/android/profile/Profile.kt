@@ -11,7 +11,7 @@ data class Profile(
     val outputPrefix: String = "", val outputSuffix: String = "",
     val logoSize: Int = 15, val native: Boolean = false, val targetBytes: Long = 0L, val minimum: Int = 60,
     val sharpening: Int = 0, val keepExif: Boolean = true,
-    val format: PhotoFormat = PhotoFormat.JPEG, val jxlEffort: Int = 5, val avifSpeed: Int = 6, val avif444: Boolean = false,
+    val format: PhotoFormat = PhotoFormat.JPEG, val jxlEffort: Int = 5,
 ) {
     companion object {
         val edges = listOf(1280, 1600, 2048, 2560, 3840, 0)

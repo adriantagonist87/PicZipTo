@@ -37,4 +37,4 @@ Die Tatsache, dass Jpegli libjpeg-kompatible APIs anbietet, ist **kein** Beweis 
 
 Keine Abhängigkeit allein auf Grundlage von Blogbeiträgen auswählen. Aktuelle offizielle Release-Notes, APIs, Lizenztexte und Testmöglichkeit auf echtem Smartphone priorisieren.
 
-Die Implementierung der zusätzlichen Formate verwendet die Encoder- und Decoder-APIs von [libjxl](https://github.com/libjxl/libjxl/tree/v0.13.0/lib/include/jxl) und [libavif](https://github.com/AOMediaCodec/libavif/blob/v1.4.2/include/avif/avif.h). Versionen und Buildschritte stehen im [Native-Build](NATIVE_BUILD.md#jpeg-xl-und-avif).
+JPEG XL verwendet die Encoder- und Decoder-APIs von libjxl. [Upstream-API](https://github.com/libjxl/libjxl/tree/v0.13.0/lib/include/jxl) · [Native-Build](NATIVE_BUILD.md#jpeg-xl)

@@ -2,8 +2,7 @@ package dev.piczipto.android.profile
 
 enum class PhotoFormat(val title: String, val extension: String, val mime: String) {
     JPEG("JPG", "jpg", "image/jpeg"),
-    JXL("JPEG XL", "jxl", "image/jxl"),
-    AVIF("AVIF", "avif", "image/avif");
+    JXL("JPEG XL", "jxl", "image/jxl");
 
     companion object {
         fun fromName(name: String): PhotoFormat? = entries.find {

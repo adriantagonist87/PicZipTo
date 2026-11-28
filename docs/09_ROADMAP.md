@@ -125,3 +125,7 @@ Gespeicherte und geteilte JPGs übernehmen die standardisierten Aufnahme- und St
 ### Version 1.4.0
 
 JPEG XL und AVIF sind in Editor, Profilen und automatischem Stapelversand verfügbar. [Abnahme](13_ACCEPTANCE.md#version-140)
+
+### Version 1.4.1
+
+AVIF und seine nativen Abhängigkeiten wurden entfernt. Bestehende AVIF-Profile werden mit ihren Bild- und Exporteinstellungen auf JPEG XL übernommen. [Abnahme](13_ACCEPTANCE.md#version-141)

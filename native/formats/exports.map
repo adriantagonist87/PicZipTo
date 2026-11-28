@@ -1,1 +1,1 @@
-{ global: Java_dev_piczipto_android_processing_codec_ModernCodecs_*; local: *; };
+{ global: Java_dev_piczipto_android_processing_codec_JpegXl_*; local: *; };

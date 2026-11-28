@@ -36,7 +36,7 @@ private fun decodePhoto(source: SourcePhoto, edge: Int): Rendered {
     }
     var original = Dimensions(1, 1)
     val bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(source.file)) { decoder, info, _ ->
-        require(info.mimeType in setOf("image/jpeg", "image/heic", "image/heif", "image/png", "image/webp", "image/avif")) { "Bitte ein unterstütztes Foto wählen." }
+        require(info.mimeType in setOf("image/jpeg", "image/heic", "image/heif", "image/png", "image/webp")) { "Bitte ein unterstütztes Foto wählen." }
         original = Dimensions(info.size.width, info.size.height)
         val size = original.fit(edge)
         memoryCheck(size.width, size.height)

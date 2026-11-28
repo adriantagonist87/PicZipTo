@@ -37,8 +37,8 @@ suspend fun process(context: Context, source: SourcePhoto, profile: Profile): Re
     val encoded = encodePhoto(context, rendered.bitmap, profile, exportName(source.metadata.filename, profile), source.metadata.captureExif)
     val file = encoded.file
     try {
-        val full = if (profile.format == PhotoFormat.JXL || profile.format == PhotoFormat.AVIF && !ImageDecoder.isMimeTypeSupported(profile.format.mime))
-            ModernCodecs.decode(file, profile.format) else null
+        val full = if (profile.format == PhotoFormat.JXL)
+            JpegXl.decode(file) else null
         val preview = if (full != null) {
             val fit = size.fit(1440)
             Bitmap.createScaledBitmap(full, fit.width, fit.height, true)
@@ -82,7 +82,7 @@ private suspend fun encodePhoto(context: Context, bitmap: Bitmap, profile: Profi
             if (encoder != null) {
                 encoder.encode(bitmap, quality, trial)
                 if (profile.keepExif) writeCaptureExif(trial, captureExif, bitmap.width, bitmap.height)
-            } else ModernCodecs.encode(bitmap, trial, profile, quality, tiff)
+            } else JpegXl.encode(bitmap, trial, quality, profile.jxlEffort, tiff)
             currentCoroutineContext().ensureActive()
             trial.length()
         }, { Files.move(trial.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING) })
@@ -90,7 +90,6 @@ private suspend fun encodePhoto(context: Context, bitmap: Bitmap, profile: Profi
         val label = when (profile.format) {
             PhotoFormat.JPEG -> if (profile.native && encoder === AndroidJpeg) "Android-JPEG (Fallback)" else requireNotNull(encoder).label
             PhotoFormat.JXL -> "JPEG XL · Aufwand ${profile.jxlEffort}"
-            PhotoFormat.AVIF -> "AVIF · Tempo ${profile.avifSpeed} · ${if (profile.avif444) "4:4:4" else "4:2:0"}"
         }
         return Encoded(file, label, choice)
     } catch (error: Throwable) {

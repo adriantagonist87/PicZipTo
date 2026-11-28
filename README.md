@@ -2,7 +2,7 @@
 
 # PicZipTo für Android
 
-PicZipTo verkleinert und beschriftet Fotos für Dokumentation, E-Mail und Messenger. Es öffnet JPG, unterstütztes HEIC/HEIF, PNG, WebP, JPEG XL und AVIF und exportiert als JPG, JPEG XL oder AVIF. Die Verarbeitung läuft auf dem Gerät. Die App benötigt Android 10 oder neuer.
+PicZipTo verkleinert und beschriftet Fotos für Dokumentation, E-Mail und Messenger. Es öffnet JPG, unterstütztes HEIC/HEIF, PNG, WebP und JPEG XL und exportiert als JPG oder JPEG XL. Die Verarbeitung läuft auf dem Gerät. Die App benötigt Android 10 oder neuer.
 
 ## Installieren und verwenden
 
@@ -19,15 +19,14 @@ Unter **Export** kannst du pro Profil ein **Dateinamen-Präfix** und ein **Datei
 
 ### Dateiformat wählen
 
-Unter **Einstellungen → Bild → Dateiformat** oder direkt unter der Vorschau lässt sich das Format für das aktive Profil auswählen. Bestehende Profile verwenden beim Update weiterhin JPG.
+Unter **Einstellungen → Bild → Dateiformat** oder direkt unter der Vorschau lässt sich das Format für das aktive Profil auswählen. Neue Profile verwenden standardmäßig JPG. Beim Update von 1.4.0 werden bisherige AVIF-Profile auf JPEG XL umgestellt.
 
 | Format | Einstellungen |
 | --- | --- |
 | JPG | Android-JPEG oder Jpegli und Qualität 40–100 |
 | JPEG XL (`.jxl`) | Qualität 40–100 und Kodieraufwand 1–9. Höherer Aufwand gibt dem Encoder mehr Rechenzeit. Qualität 100 erhält die gerenderten Pixel verlustfrei. |
-| AVIF (`.avif`) | Qualität 40–100 und Kodiertempo 1–9. Höhere Werte kodieren schneller. 4:2:0 verkleinert die Farbauflösung, 4:4:4 erhält feine farbige Konturen in voller Auflösung. |
 
-Für alle drei Formate stehen Zielgröße, Stempel, EXIF-Übernahme, Vergleich und automatisches Stapelteilen zur Verfügung. Android bietet beim Weiterteilen Apps an, die den jeweiligen Bildtyp annehmen. Die Ziel-App benötigt zum Anzeigen einen passenden Decoder. Die mobilen Codecs verarbeiten Einzelbilder. Bei AVIF-Inhalten mit erweiterten Farbprofilen oder Containertransformationen nutzt PicZipTo den Android-Systemdecoder, sofern verfügbar.
+Für beide Formate stehen Zielgröße, Stempel, EXIF-Übernahme, Vergleich und automatisches Stapelteilen zur Verfügung. Android bietet beim Weiterteilen Apps an, die den jeweiligen Bildtyp annehmen. Die Ziel-App benötigt zum Anzeigen einen passenden Decoder. JPEG XL verarbeitet Einzelbilder.
 
 Unter der Vorschau lassen sich Profil, Bildkante, Qualität, Schärfung, Encoder und Zielgröße ändern. **Vergleichen** zeigt links das Original und rechts das fertige Bild. Beide Ausschnitte lassen sich gemeinsam zoomen und verschieben. **100 %** entspricht einem Bildschirmpixel pro Ausgabepixel. **1.500 %** zeigt denselben Ausschnitt mit fünfzehnfacher Pixelvergrößerung. Tippen auf das Bild öffnet es vor schwarzem Hintergrund im Vollbild. Im Vergleich öffnet die linke Hälfte das Original, die rechte das fertige Bild einschließlich einer etwaigen Beschriftungsleiste. Mit zwei Fingern zoomen, mit einem Finger den Ausschnitt verschieben. Erneutes Antippen oder Android-Zurück schließt das Vollbild.
 
@@ -48,7 +47,7 @@ Im manuellen Modus genügt ein Encode. Im Zielgrößenmodus sind 1 KB bis 100 MB
 
 **Stempel** können Aufnahmedatum, Uhrzeit, GPS, Dateinamen, Kameradaten, Freitext und ein eigenes transparentes PNG enthalten. Zur Auswahl stehen vier Ecken oder eine zusätzliche Beschriftungsleiste mit weißer Schrift auf Schwarz. Die alternative helle Darstellung kann im Profil gewählt werden. Fehlende Metadaten werden ausgelassen. Der sichtbare GPS-Stempel ist ab Werk ausgeschaltet. Eingebrannte Koordinaten bleiben in den Bildpixeln. Der Export verwendet SDR/sRGB. HEIC-Unterstützung hängt vom Systemdecoder ab.
 
-**Aufnahmeort und Aufnahmedaten** bleiben beim Speichern und Weiterteilen standardmäßig als EXIF in allen drei Ausgabeformaten erhalten. Das gilt auch für bestehende Profile und jeden Anhang im Automatikmodus. Neben Datum und Uhrzeit übernimmt PicZipTo vorhandene GPS- und Kameradaten wie Modell, ISO, Blende, Belichtungszeit und Brennweite. Unter **Einstellungen → Export** lässt sich die Übernahme pro Profil ausschalten. Die sichtbare Beschriftung wird separat eingestellt. Falls die Galerie den Standort beim Teilen entfernt, kann die Originaldatei über „Originaldatei auswählen“ geöffnet werden.
+**Aufnahmeort und Aufnahmedaten** bleiben beim Speichern und Weiterteilen standardmäßig als EXIF in beiden Ausgabeformaten erhalten. Das gilt auch für bestehende Profile und jeden Anhang im Automatikmodus. Neben Datum und Uhrzeit übernimmt PicZipTo vorhandene GPS- und Kameradaten wie Modell, ISO, Blende, Belichtungszeit und Brennweite. Unter **Einstellungen → Export** lässt sich die Übernahme pro Profil ausschalten. Die sichtbare Beschriftung wird separat eingestellt. Falls die Galerie den Standort beim Teilen entfernt, kann die Originaldatei über „Originaldatei auswählen“ geöffnet werden.
 
 ### Wenn GPS in der Freigabe fehlt
 

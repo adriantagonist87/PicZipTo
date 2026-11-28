@@ -48,7 +48,7 @@ Die Android-App wird **eigenständig** entwickelt. Eine komplexe KI-gestützte S
 | P-22 | Ziel-Dateigröße KB/MB | Suchalgorithmus stoppt regelkonform und meldet nicht erreichbare Ziele |
 | P-23 | Echte Kompressionsdaten | Vorher/Nachher in Byte, Ersparnis %, Bearbeitungszeit |
 | P-24 | Reproduzierbare Tests | Checks für GPS, Texte, Rotation, Größe, Kodierung und Export |
-| P-25 | JPEG XL und AVIF öffnen, speichern und teilen | Formate mit echtem Codec erzeugt, MIME-Typ, EXIF, Zielgröße und Empfang einer Mehrfachfreigabe geprüft |
+| P-25 | JPEG XL öffnen, speichern und teilen | JPEG XL mit libjxl erzeugt, MIME-Typ, EXIF, Zielgröße und Empfang einer Mehrfachfreigabe geprüft |
 
 ## Optionale, spätere Erweiterungen
 

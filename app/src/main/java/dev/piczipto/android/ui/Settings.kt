@@ -20,7 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import dev.piczipto.android.processing.codec.ModernCodecs
+import dev.piczipto.android.processing.codec.JpegXl
 import dev.piczipto.android.processing.codec.Jpegli
 import dev.piczipto.android.EditorModel
 import dev.piczipto.android.profile.*
@@ -151,7 +151,7 @@ private val draftSaver = Saver<Profile, String>(save = { it.json().toString() },
     SideEffect { onValid(draft.targetBytes == 0L || parsedTarget != null) }
     Column(Modifier.fillMaxWidth()) {
         profilePicker?.invoke()
-        if (ModernCodecs.available) Choice("Dateiformat", PhotoFormat.entries, draft.format, { it.title }) {
+        if (JpegXl.available) Choice("Dateiformat", PhotoFormat.entries, draft.format, { it.title }) {
             change(draft.copy(format = it))
         }
         Choice(stringResource(R.string.max_edge), Profile.edges, draft.edge, {
@@ -161,7 +161,6 @@ private val draftSaver = Saver<Profile, String>(save = { it.json().toString() },
             val label = when (draft.format) {
                 PhotoFormat.JPEG -> stringResource(if (draft.native && Jpegli.available) R.string.jpegli_quality else R.string.jpeg_quality)
                 PhotoFormat.JXL -> "Qualität (100 = verlustfrei)"
-                PhotoFormat.AVIF -> "AVIF-Qualität"
             }
             IntSlider(label, draft.quality, 40..100) { change(draft.copy(quality = it)) }
         } else {
@@ -182,12 +181,6 @@ private val draftSaver = Saver<Profile, String>(save = { it.json().toString() },
         }
         when (draft.format) {
             PhotoFormat.JXL -> IntSlider("Kodieraufwand", draft.jxlEffort, 1..9) { change(draft.copy(jxlEffort = it)) }
-            PhotoFormat.AVIF -> {
-                IntSlider("Kodiertempo", draft.avifSpeed, 1..9) { change(draft.copy(avifSpeed = it)) }
-                Choice("Farbabtastung", listOf(false, true), draft.avif444, { if (it) "4:4:4 · volle Farbe" else "4:2:0 · kompakt" }) {
-                    change(draft.copy(avif444 = it))
-                }
-            }
             PhotoFormat.JPEG -> if (Jpegli.available) Choice(stringResource(R.string.encoder), listOf(false, true), draft.native, { if (it) "Jpegli" else "Android-JPEG" }) {
                 change(draft.copy(native = it))
             } else Text(stringResource(R.string.encoder_fallback))

@@ -45,7 +45,7 @@ fun shortBytes(value: Long): String = if (value >= 1_000_000) String.format(Loca
     var editing by rememberSaveable(model.openSequence) { mutableStateOf(false) }
     val choose = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { if (it != null) model.open(it) }
     val pick = {
-        val types = mutableListOf("image/jpeg", "image/heic", "image/heif", "image/png", "image/webp", "image/jxl", "image/avif")
+        val types = mutableListOf("image/jpeg", "image/heic", "image/heif", "image/png", "image/webp", "image/jxl")
         // Some document providers classify JPEG XL as a generic file on older Android versions.
         if (!android.webkit.MimeTypeMap.getSingleton().hasMimeType("image/jxl")) types.add("application/octet-stream")
         choose.launch(types.toTypedArray())

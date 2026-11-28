@@ -6,7 +6,6 @@
                 <action android:name="android.intent.action.SEND_MULTIPLE" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="image/jpeg" />
-                <data android:mimeType="image/avif" />
                 <data android:mimeType="image/jxl" />
             </intent-filter>
         </activity>

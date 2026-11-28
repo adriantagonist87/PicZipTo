@@ -1,4 +1,4 @@
-# PicZipTo 1.4.0
+# PicZipTo 1.4.1
 
 | Meilenstein | Ergebnis | Nachweis |
 | --- | --- | --- |
@@ -28,3 +28,5 @@ Version 1.3.1 erhält beim Speichern und Weiterteilen den ursprünglichen Bildna
 Version 1.3.2 erhält beim Speichern und Teilen die verfügbaren GPS-, Aufnahmezeit- und Kameradaten jedes Fotos. Die EXIF-Übernahme ist pro Profil abschaltbar. [Abnahme](docs/13_ACCEPTANCE.md#version-132)
 
 Version 1.4.0 ergänzt JPEG XL und AVIF als Eingabe- und Ausgabeformate mit Qualität, Kodieraufwand bzw. Tempo und AVIF-Farbabtastung. Vorhandene Profile behalten JPG. [Abnahme](docs/13_ACCEPTANCE.md#version-140)
+
+Version 1.4.1 bietet JPG und JPEG XL. Die native JPEG-XL-Bibliothek wird separat gebaut. Vorhandene AVIF-Profile verwenden nach dem Update JPEG XL. [Abnahme](docs/13_ACCEPTANCE.md#version-141)

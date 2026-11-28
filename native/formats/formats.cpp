@@ -1,5 +1,4 @@
 #include <android/bitmap.h>
-#include <avif/avif.h>
 #include <jni.h>
 #include <jxl/cms.h>
 #include <jxl/decode.h>
@@ -94,34 +93,6 @@ bool writeJxl(FILE* file, const Pixels& p, int quality, int effort, const std::v
     return status == JXL_ENC_SUCCESS;
 }
 
-bool writeAvif(FILE* file, const Pixels& p, int quality, int speed, bool fullChroma, const std::vector<uint8_t>& tiff) {
-    Owner<avifImage, avifImageDestroy> img(avifImageCreate(p.info.width, p.info.height, 8,
-        fullChroma ? AVIF_PIXEL_FORMAT_YUV444 : AVIF_PIXEL_FORMAT_YUV420), avifImageDestroy);
-    Owner<avifEncoder, avifEncoderDestroy> enc(avifEncoderCreate(), avifEncoderDestroy);
-    if (!img || !enc) return false;
-    img->colorPrimaries = AVIF_COLOR_PRIMARIES_BT709;
-    img->transferCharacteristics = AVIF_TRANSFER_CHARACTERISTICS_SRGB;
-    img->matrixCoefficients = AVIF_MATRIX_COEFFICIENTS_BT709;
-    img->yuvRange = AVIF_RANGE_FULL;
-    if (!tiff.empty() && avifImageSetMetadataExif(img.get(), tiff.data(), tiff.size()) != AVIF_RESULT_OK) return false;
-    avifRGBImage rgb;
-    avifRGBImageSetDefaults(&rgb, img.get());
-    rgb.format = AVIF_RGB_FORMAT_RGBA;
-    rgb.ignoreAlpha = AVIF_TRUE;
-    rgb.pixels = static_cast<uint8_t*>(p.data);
-    rgb.rowBytes = p.info.stride;
-    if (avifImageRGBToYUV(img.get(), &rgb) != AVIF_RESULT_OK) return false;
-    enc->codecChoice = AVIF_CODEC_CHOICE_AOM;
-    enc->quality = quality;
-    enc->speed = speed;
-    enc->maxThreads = workers;
-    avifRWData output = AVIF_DATA_EMPTY;
-    bool ok = avifEncoderWrite(enc.get(), img.get(), &output) == AVIF_RESULT_OK &&
-        output.size && fwrite(output.data, 1, output.size, file) == output.size;
-    avifRWDataFree(&output);
-    return ok;
-}
-
 bool putExif(JNIEnv* env, jobjectArray target, const uint8_t* tiff, size_t length) {
     if (!target || !length) return true;
     if (length > maxExif) return false;
@@ -199,38 +170,10 @@ bool readJxl(JNIEnv* env, const Input& in, Pixels* out, jobjectArray metadata, u
     }
 }
 
-bool readAvif(JNIEnv* env, const Input& in, Pixels* out, jobjectArray metadata, uint32_t& w, uint32_t& h) {
-    Owner<avifDecoder, avifDecoderDestroy> dec(avifDecoderCreate(), avifDecoderDestroy);
-    if (!dec) return false;
-    dec->maxThreads = workers;
-    dec->ignoreXMP = AVIF_TRUE;
-    if (avifDecoderSetIOMemory(dec.get(), in.bytes, in.size) != AVIF_RESULT_OK ||
-        avifDecoderParse(dec.get()) != AVIF_RESULT_OK || dec->imageCount != 1) return false;
-    auto img = dec->image;
-    w = img->width; h = img->height;
-    if (metadata && img->exif.size) {
-        size_t offset;
-        if (avifGetExifTiffHeaderOffset(img->exif.data, img->exif.size, &offset) != AVIF_RESULT_OK ||
-            offset >= img->exif.size || !putExif(env, metadata, img->exif.data + offset, img->exif.size - offset)) return false;
-    }
-    if (!out) return true;
-    // Prefer Android's color-managed decoder for external AVIF. This fallback handles SDR stills.
-    if (img->transformFlags || img->icc.size || img->gainMap ||
-        (img->colorPrimaries != AVIF_COLOR_PRIMARIES_BT709 && img->colorPrimaries != AVIF_COLOR_PRIMARIES_UNSPECIFIED) ||
-        (img->transferCharacteristics != AVIF_TRANSFER_CHARACTERISTICS_SRGB && img->transferCharacteristics != AVIF_TRANSFER_CHARACTERISTICS_UNSPECIFIED) ||
-        w != out->info.width || h != out->info.height || avifDecoderNextImage(dec.get()) != AVIF_RESULT_OK) return false;
-    avifRGBImage rgb;
-    avifRGBImageSetDefaults(&rgb, img);
-    rgb.depth = 8;
-    rgb.format = AVIF_RGB_FORMAT_RGBA;
-    rgb.pixels = static_cast<uint8_t*>(out->data);
-    rgb.rowBytes = out->info.stride;
-    return avifImageYUVToRGB(img, &rgb) == AVIF_RESULT_OK;
-}
 }
 
-extern "C" JNIEXPORT jboolean JNICALL Java_dev_piczipto_android_processing_codec_ModernCodecs_encodeNative(
-    JNIEnv* env, jobject, jobject bitmap, jint fd, jboolean jxl, jint quality, jint effort, jboolean fullChroma, jbyteArray metadata) {
+extern "C" JNIEXPORT jboolean JNICALL Java_dev_piczipto_android_processing_codec_JpegXl_encodeNative(
+    JNIEnv* env, jobject, jobject bitmap, jint fd, jint quality, jint effort, jbyteArray metadata) {
     try {
         Pixels pixels(env, bitmap);
         if (!pixels.data || quality < 1 || quality > 100 || effort < 1 || effort > 9) return false;
@@ -244,14 +187,13 @@ extern "C" JNIEXPORT jboolean JNICALL Java_dev_piczipto_android_processing_codec
         if (duplicate < 0) return false;
         std::unique_ptr<FILE, decltype(&fclose)> file(fdopen(duplicate, "wb"), fclose);
         if (!file) { close(duplicate); return false; }
-        bool ok = jxl ? writeJxl(file.get(), pixels, quality, effort, tiff) :
-            writeAvif(file.get(), pixels, quality, effort, fullChroma, tiff);
+        bool ok = writeJxl(file.get(), pixels, quality, effort, tiff);
         return ok && fflush(file.get()) == 0 && !ferror(file.get());
     } catch (...) { return false; }
 }
 
-extern "C" JNIEXPORT jlong JNICALL Java_dev_piczipto_android_processing_codec_ModernCodecs_readNative(
-    JNIEnv* env, jobject, jint fd, jboolean jxl, jobject bitmap, jobjectArray metadata) {
+extern "C" JNIEXPORT jlong JNICALL Java_dev_piczipto_android_processing_codec_JpegXl_readNative(
+    JNIEnv* env, jobject, jint fd, jobject bitmap, jobjectArray metadata) {
     try {
         Input input(fd);
         if (!input.bytes) return 0;
@@ -261,7 +203,7 @@ extern "C" JNIEXPORT jlong JNICALL Java_dev_piczipto_android_processing_codec_Mo
             if (!pixels->data) return 0;
         }
         uint32_t w = 0, h = 0;
-        bool ok = jxl ? readJxl(env, input, pixels.get(), metadata, w, h) : readAvif(env, input, pixels.get(), metadata, w, h);
+        bool ok = readJxl(env, input, pixels.get(), metadata, w, h);
         if (!ok || !w || !h || w > 65500 || h > 65500) return 0;
         if (pixels) {
             // Android draws premultiplied pixels. Flatten straight alpha on white just as the renderer does.

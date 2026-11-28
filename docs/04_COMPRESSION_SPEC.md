@@ -82,6 +82,6 @@ Vom Betrag der Differenz zwischen Pixel und Mittelwert zieht der Filter 1,25 Hel
 
 Die Verarbeitung erfolgt in Streifen mit überlappenden Filterrändern. Beim anschließenden Verkleinern gewichtet ein Flächenfilter jeden Quellpixel nach seinem Anteil am Zielpixel. Stempel, Rahmen, Logo und JPEG-Encoder arbeiten auf dem Ergebnis. Bei ausgeschalteter Schärfung nutzt die App die bestehende direkte Skalierung des Android-Decoders.
 
-## JPEG XL und AVIF ab 1.4.0
+## JPEG XL
 
-JXL verwendet libjxl mit der Qualitätsabbildung `JxlEncoderDistanceFromQuality`, Aufwand 1–9 (Standard 5) und explizit verlustfreier Kodierung der gerenderten Pixel bei Qualität 100. AVIF verwendet libavif mit libaom, 8-Bit-SDR/sRGB, Qualität 40–100 und Tempo 1–9 (Standard 6). Das Profil wählt 4:2:0 oder 4:4:4. Das fertig kodierte Bild einschließlich EXIF bestimmt die Zielgrößensuche. Der Vergleich zeigt Pixel der dekodierten Ausgabe.
+JXL verwendet libjxl mit der Qualitätsabbildung `JxlEncoderDistanceFromQuality`, Aufwand 1–9 (Standard 5) und explizit verlustfreier Kodierung der gerenderten Pixel bei Qualität 100. Das fertig kodierte Bild einschließlich EXIF bestimmt die Zielgrößensuche. Der Vergleich zeigt Pixel der dekodierten Ausgabe.

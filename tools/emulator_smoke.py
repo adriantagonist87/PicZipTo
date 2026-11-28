@@ -13,7 +13,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument("adb")
 parser.add_argument("serial")
 parser.add_argument("fixture", type=Path)
-parser.add_argument("--format", choices=["JPG", "JPEG XL", "AVIF"], default="JPG")
+parser.add_argument("--format", choices=["JPG", "JPEG XL"], default="JPG")
 parser.add_argument("--exiftool", help="Independent host-side checker for modern-format synthetic attachments")
 parser.add_argument("--probe", action="store_true", help="Use the installed androidTest app as sender and recipient")
 parser.add_argument("--capture-exif", action="store_true", help="Verify per-image GPS and capture tags from the recipient UID")
@@ -28,7 +28,7 @@ parser.add_argument("--compare", action="store_true", help="Exercise the synchro
 parser.add_argument("--multi", action="store_true", help="Share two images through the test APK and Android chooser")
 parser.add_argument("--batch", type=int, choices=range(2, 41), metavar="N", help="Forward N images directly, without browsing or saving")
 args = parser.parse_args()
-extension = {"JPG": "jpg", "JPEG XL": "jxl", "AVIF": "avif"}[args.format]
+extension = {"JPG": "jpg", "JPEG XL": "jxl"}[args.format]
 output_mime = "image/jpeg" if extension == "jpg" else "image/" + extension
 if args.capture_exif and extension != "jpg" and not args.exiftool:
     parser.error("Modern --capture-exif requires --exiftool")
@@ -136,7 +136,7 @@ def verify_names():
 def configure_format(value):
     tap(label("Einstellungen"))
     tap(label("Bild"))
-    field = wait_node(lambda n: n["text"].split("  ▾")[0] in ("JPG", "AVIF", "JPEG XL") and "▾" in n["text"])
+    field = wait_node(lambda n: n["text"].split("  ▾")[0] in ("JPG", "JPEG XL") and "▾" in n["text"])
     previous = field["text"].split("  ▾")[0]
     if previous != value:
         tap(field)

@@ -56,7 +56,7 @@ internal fun sharpenBeforeResize(source: SourcePhoto, edge: Int, level: Int, che
     val input = ImageDecoder.createSource(source.file)
     lateinit var dimensions: Dimensions
     ImageDecoder.decodeBitmap(input) { decoder, info, _ ->
-        require(info.mimeType in setOf("image/heic", "image/heif", "image/png", "image/webp", "image/avif")) { "Dieses Bildformat wird nicht unterstützt." }
+        require(info.mimeType in setOf("image/heic", "image/heif", "image/png", "image/webp")) { "Dieses Bildformat wird nicht unterstützt." }
         dimensions = Dimensions(info.size.width, info.size.height)
         decoder.setTargetSize(1, 1)
         decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE

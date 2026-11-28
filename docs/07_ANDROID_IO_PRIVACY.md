@@ -2,7 +2,7 @@
 
 ## Eingabe über Android
 
-- `ACTION_SEND` mit `image/*` via Intent-Filter, `Intent.EXTRA_STREAM` und ggf. `ClipData` lesen.
+- Für `ACTION_SEND` die unterstützten Bildtypen im Intent-Filter registrieren, `Intent.EXTRA_STREAM` und ggf. `ClipData` lesen.
 - `ACTION_SEND_MULTIPLE` mit `image/*` annehmen. Bild-URIs aus `EXTRA_STREAM` und `ClipData` in Reihenfolge zusammenführen und doppelte Einträge auslassen. Das angezeigte Bild dient als Vorschau. Beim Weiterteilen alle Bild-URIs mit dem aktiven Profil verarbeiten.
 - `content://`-URIs via `ContentResolver.openInputStream` oder `openFileDescriptor` lesen; **niemals** ein lokales Dateisystem aus URI-String ableiten.
 - MIME über `ContentResolver.getType` und/oder Inhaltsprüfung bestimmen, nicht ausschließlich anhand Dateiendung.
@@ -28,7 +28,7 @@
 ## Export
 
 - `Speichern`: `MediaStore` mit Dateinamenkonfliktbehandlung und geeignetem Ziel wie `Pictures/PicZipTo`, keine unnötigen globalen Speicherrechte.
-- **Teilen** öffnet nach vollständiger Verarbeitung den Android-Chooser. Ein Bild nutzt `ACTION_SEND`, mehrere Bilder nutzen `ACTION_SEND_MULTIPLE` mit `image/jpeg`. `EXTRA_STREAM` und `ClipData` enthalten alle FileProvider-URIs in derselben Reihenfolge. Temporäre Leserechte gelten für sämtliche Anhänge. Bei Abbruch oder Fehler werden neu vorbereitete Stapeldateien verworfen.
+- **Teilen** öffnet nach vollständiger Verarbeitung den Android-Chooser. Ein Bild nutzt `ACTION_SEND`, mehrere Bilder nutzen `ACTION_SEND_MULTIPLE` mit dem MIME-Typ des gewählten Ausgabeformats. `EXTRA_STREAM` und `ClipData` enthalten alle FileProvider-URIs in derselben Reihenfolge. Temporäre Leserechte gelten für sämtliche Anhänge. Bei Abbruch oder Fehler werden neu vorbereitete Stapeldateien verworfen.
 - `Intent.createChooser` bzw. Android Sharesheet, keine eigenen inoffiziellen E-Mail-/Messenger-Schnittstellen.
 - Der Anzeigename besteht aus optionalem Präfix, Basisnamen der Quelle, optionalem Suffix und `.jpg`. Abgeleitet wird er aus `OpenableColumns.DISPLAY_NAME`. Ohne gelieferten Namen verwendet PicZipTo `Foto`. Bei gleichen Namen innerhalb eines Stapels steht eine laufende Nummer in Klammern vor dem Suffix. MediaStore löst Kollisionen beim erneuten Speichern auf.
 - Die finale JPEG-Datei muss zu der beworbenen MIME-Angabe passen.
@@ -53,6 +53,6 @@
 - GPS-Rückgabe mit/ohne Standortfreigabe und aus Quelle ohne EXIF.
 - Cachebereinigung, Abbruch, Speicherknappheit, doppelter Dateiname.
 
-### JPEG XL und AVIF
+### JPEG XL
 
-Ein Profil bestimmt Format und Endung aller Dateien einer Freigabe. Intent, ClipData und FileProvider liefern `image/jxl` oder `image/avif`. Erkennt der Android-Bilderindex den Typ nicht, legt die App die fertig kodierte Datei im öffentlichen Download-Ordner unter `PicZipTo` ab. Ältere Medienindizes können sie dort als generische Datei führen. Die Originalendung bleibt erhalten. PicZipTo prüft die Dateisignatur beim Öffnen. Die vorhandene EXIF-Option gilt ebenso für die TIFF-Daten im JXL-Exif-Container bzw. im AVIF-Exif-Item.
+Ein Profil bestimmt Format und Endung aller Dateien einer Freigabe. Intent, ClipData und FileProvider liefern für JPEG XL `image/jxl`. Erkennt der Android-Bilderindex den Typ nicht, legt die App die fertig kodierte Datei im öffentlichen Download-Ordner unter `PicZipTo` ab. Ältere Medienindizes können sie dort als generische Datei führen. Die Originalendung bleibt erhalten. PicZipTo prüft die Dateisignatur beim Öffnen. Die vorhandene EXIF-Option gilt ebenso für die TIFF-Daten im JXL-Exif-Container.

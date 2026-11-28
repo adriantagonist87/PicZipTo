@@ -1,9 +1,7 @@
 package dev.piczipto.android.importphoto
 
 import android.graphics.Bitmap
-import android.graphics.ImageDecoder
-import dev.piczipto.android.processing.codec.ModernCodecs
-import dev.piczipto.android.profile.PhotoFormat
+import dev.piczipto.android.processing.codec.JpegXl
 import android.content.Context
 import android.Manifest
 import android.content.pm.PackageManager
@@ -79,14 +77,8 @@ suspend fun importPhoto(context: Context, uri: Uri): SourcePhoto {
 }
 
 internal fun sourceFromFile(file: File, name: String, uri: Uri?, original: Boolean): SourcePhoto {
-    val format = ModernCodecs.identify(file)
-    if (format == null) return SourcePhoto(file, readMetadata(file, name), uri, original)
-    if (format == PhotoFormat.AVIF && ImageDecoder.isMimeTypeSupported(format.mime)) {
-        val tiff = ModernCodecs.avifExif(file)
-        val meta = if (tiff != null) readMetadata(tiff, name) else readMetadata(file, name)
-        return SourcePhoto(file, meta, uri, original)
-    }
+    if (!JpegXl.matches(file)) return SourcePhoto(file, readMetadata(file, name), uri, original)
     val tiff = arrayOfNulls<ByteArray>(1)
-    val pixels = ModernCodecs.decode(file, format, tiff)
+    val pixels = JpegXl.decode(file, tiff)
     return SourcePhoto(file, readMetadata(tiff[0], name), uri, original, pixels)
 }
