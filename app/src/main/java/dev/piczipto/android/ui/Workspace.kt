@@ -7,6 +7,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -53,6 +55,28 @@ fun shortBytes(value: Long): String = if (value >= 1_000_000) String.format(Loca
         if (editing) editing = false else model.clearPhoto()
     }
     MaterialTheme(colorScheme = palette) {
+        if (model.automaticSession) {
+            Column(Modifier.fillMaxSize().background(palette.background).safeDrawingPadding().padding(24.dp),
+                verticalArrangement = Arrangement.Center) {
+                val index = model.batchPosition
+                val error = model.message
+                Text(stringResource(R.string.auto_title), style = MaterialTheme.typography.headlineSmall)
+                Spacer(Modifier.height(12.dp))
+                if (error == null) {
+                    Text(stringResource(R.string.batch_progress, index ?: model.selectionSize, model.selectionSize))
+                    Spacer(Modifier.height(12.dp))
+                    if (model.selectionSize == 1 && index != null) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    else LinearProgressIndicator(progress = {
+                        if (index == null) 1f else (index - 1f) / model.selectionSize.coerceAtLeast(1)
+                    }, modifier = Modifier.fillMaxWidth())
+                } else {
+                    Text(error, color = MaterialTheme.colorScheme.error)
+                    TextButton(onClick = model::reviewSelection) { Text(stringResource(R.string.open_editor)) }
+                }
+                TextButton(onClick = model::clearPhoto) { Text(stringResource(R.string.cancel)) }
+            }
+            return@MaterialTheme
+        }
         model.batchPosition?.let { index ->
             AlertDialog(onDismissRequest = model::cancelShare,
                 title = { Text(stringResource(R.string.share_count, model.selectionSize)) },
@@ -64,7 +88,7 @@ fun shortBytes(value: Long): String = if (value >= 1_000_000) String.format(Loca
         }
         Column(Modifier.fillMaxSize().background(palette.background).safeDrawingPadding()) {
             Surface(color = Color.White) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+                Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = if (editing) 4.dp else 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Image(painterResource(R.drawable.brand_header), stringResource(R.string.app_name), Modifier.width(150.dp).height(43.dp))
                     TextButton(onClick = { editing = !editing }, enabled = !model.busy) { Text(stringResource(if (editing) R.string.close else R.string.settings)) }
@@ -162,17 +186,21 @@ fun shortBytes(value: Long): String = if (value >= 1_000_000) String.format(Loca
 
 @Composable private fun PhotoPreview(photo: SourcePhoto, result: ResultPhoto?, busy: Boolean, modifier: Modifier) {
     var compare by rememberSaveable { mutableStateOf(false) }
-    var detail by rememberSaveable(photo.file.name) { mutableStateOf(false) }
-    if (detail && result != null) DetailView(result) { detail = false }
+    var expanded by rememberSaveable(photo.file.name) { mutableStateOf<String?>(null) }
+    if (expanded != null && result != null) {
+        val original = expanded == "original"
+        DetailView(if (original) photo.file else result.file, if (original) result.original else result.size,
+            stringResource(if (original) R.string.full_original else R.string.full_jpg)) { expanded = null }
+    }
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Row {
             FilterChip(selected = !compare, onClick = { compare = false }, label = { Text(stringResource(R.string.preview)) })
             Spacer(Modifier.width(8.dp))
             FilterChip(selected = compare, onClick = { compare = true }, label = { Text(stringResource(R.string.compare)) })
         }
-        if (result != null && compare) Comparison(photo.file, result, Modifier.weight(1f))
+        if (result != null && compare) Comparison(photo.file, result, Modifier.weight(1f)) { left -> expanded = if (left) "original" else "jpg" }
         else if (result != null) Image(result.preview.asImageBitmap(), stringResource(R.string.output_image),
-            Modifier.fillMaxWidth().weight(1f).clickable(onClickLabel = stringResource(R.string.open_detail)) { detail = true })
+            Modifier.fillMaxWidth().weight(1f).clickable(onClickLabel = stringResource(R.string.open_detail)) { expanded = "jpg" })
         else Spacer(Modifier.weight(1f))
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().height(4.dp).semanticsLabel(stringResource(R.string.processing)))
         else Spacer(Modifier.height(4.dp))
@@ -230,22 +258,31 @@ fun shortBytes(value: Long): String = if (value >= 1_000_000) String.format(Loca
 fun profileSummary(p: Profile) = p.name + " · " + (if (p.edge == 0) "Originalgröße" else "${p.edge} px") + (if (p.targetBytes > 0) " · Ziel " + shortBytes(p.targetBytes) else " · Q " + p.quality)
 
 @Composable fun Toggle(label: String, value: Boolean, change: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value, role = Role.Switch, onValueChange = change),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
         Text(label, Modifier.weight(1f))
-        Switch(checked = value, onCheckedChange = change, modifier = Modifier.semanticsLabel(label))
+        Switch(checked = value, onCheckedChange = null)
     }
 }
 fun Modifier.semanticsLabel(label: String): Modifier = this.then(Modifier.semantics { contentDescription = label })
 
 @Composable fun <T> Choice(label: String, options: List<T>, current: T, display: @Composable (T) -> String, select: (T) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    Column {
-        Text(label, style = MaterialTheme.typography.labelLarge)
+    SettingRow(label) {
         Box {
-            OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) { Text(display(current) + "  ▾") }
+            TextButton(onClick = { open = true }, contentPadding = PaddingValues(horizontal = 8.dp)) {
+                Text(display(current) + "  ▾", maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            }
             DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                 options.forEach { option -> DropdownMenuItem(text = { Text(display(option)) }, onClick = { open = false; select(option) }) }
             }
         }
+    }
+}
+
+@Composable fun SettingRow(label: String, valueWeight: Float = .58f, control: @Composable () -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, modifier = Modifier.weight(1f - valueWeight), style = MaterialTheme.typography.bodyMedium)
+        Box(Modifier.weight(valueWeight), contentAlignment = Alignment.CenterEnd) { control() }
     }
 }

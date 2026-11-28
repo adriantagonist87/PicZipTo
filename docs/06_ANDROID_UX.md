@@ -74,3 +74,11 @@ Unterteilung in logisch benannte Bereiche:
 - Unterstützte Schriftgrößen/Display-Skalierung und System-Back.
 - Kein verborgenes Pflichtmenü für den Kernablauf.
 - Vorschau zoombar für Lesbarkeit von technischen Beschriftungen, zumindest als spätere vorgezogene Funktion vor grafischem Editor.
+
+## Bedienablauf ab Version 1.3.0
+
+Unter Einstellungen → Export lässt sich das automatische Weiterteilen für eingehende Bildfreigaben aktivieren. Der Normalwert bei Installation oder Update ist aus, sofern noch kein Wert gespeichert wurde. Im Automatikmodus zeigt PicZipTo den Fortschritt für die gesamte Galerieauswahl. Nach Abschluss öffnet sich der Android-Chooser genau einmal mit den fertigen Dateien. Ein Fehler oder eine unerreichbare Zielgröße nennt das betroffene Bild und bietet den Wechsel in den Editor an.
+
+Bild, Stempel, Layout und Export verwenden kompakte Zeilen mit links ausgerichteten Bezeichnungen. Profilverwaltung ist über das Menü neben der Profilwahl erreichbar. Bei großer Systemschrift, offener Tastatur und kleinen Fenstern kann der Inhalt bei Bedarf scrollen.
+
+Antippen der JPG-Vorschau oder einer Vergleichshälfte öffnet die jeweilige Datei bildschirmfüllend auf Schwarz. Zwei Finger vergrößern oder verkleinern am Berührungspunkt, ein Finger verschiebt. Ein weiteres Antippen und Android-Zurück schließen die Ansicht. Für starken Zoom wird der sichtbare Ausschnitt aus der Datei nachgeladen.

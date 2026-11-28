@@ -33,6 +33,9 @@ fun profileFrom(json: JSONObject, base: Profile): Profile {
 
 class ProfileStore(context: Context) {
     private val prefs = context.getSharedPreferences("profiles-v1", 0)
+    var automaticSharing: Boolean
+        get() = prefs.getBoolean("automaticSharing", false)
+        set(value) { prefs.edit().putBoolean("automaticSharing", value).apply() }
     fun names() = (Profile.presets.map { it.name } + prefs.all.keys.filter { it.startsWith("p:") }.map { it.removePrefix("p:") }.sorted()).distinct()
     fun load(name: String): Profile {
         val base = Profile.presets.find { it.name == name } ?: Profile(name = name)

@@ -109,3 +109,7 @@ Gemeinsamer Stapelversand mit einem Android-Teilen-Menü, direkte Zoomstufen fü
 ### Version 1.2.1
 
 Schärfungsstufen für das fertige JPG neu abgestimmt. Eine Unscharfmaske mit skalierungsabhängigem Radius ersetzt den bisherigen Kantenfilter. [Abnahme](13_ACCEPTANCE.md#version-121)
+
+### Version 1.3.0
+
+Optionaler automatischer Stapelversand, kompakte Profil- und Exporteinstellungen sowie zoombares Vollbild für Original und JPG. [Abnahme](13_ACCEPTANCE.md#version-130)

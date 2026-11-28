@@ -26,8 +26,15 @@ class MainActivity : ComponentActivity() {
                 if (files != null) lifecycle.withResumed {
                     if (model.pendingShare !== files) return@withResumed
                     try {
-                        startActivity(Intent.createChooser(shareJpegs(this@MainActivity, files), null))
+                        val automatic = model.automaticSession
+                        val chooser = Intent.createChooser(shareJpegs(this@MainActivity, files), null)
+                        if (automatic) chooser.putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(componentName))
+                        startActivity(chooser)
                         model.finishShare(true)
+                        if (automatic) {
+                            model.clearPhoto()
+                            finish()
+                        }
                     } catch (_: Exception) {
                         model.finishShare(false)
                         model.message = "Das Android-Teilen-Menü konnte nicht geöffnet werden. Bitte erneut teilen."

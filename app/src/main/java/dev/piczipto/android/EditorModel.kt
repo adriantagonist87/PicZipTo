@@ -44,6 +44,9 @@ class EditorModel(private val app: Application, private val saved: SavedStateHan
     var pendingShare by mutableStateOf<List<File>?>(null)
         private set
 
+    var automaticSession by mutableStateOf(saved.get<Boolean>("automaticSession") == true)
+        private set
+
     init {
         viewModelScope.launch(worker) {
             pruneCache(app)
@@ -52,7 +55,7 @@ class EditorModel(private val app: Application, private val saved: SavedStateHan
             File(app.filesDir, "logos").listFiles()?.filter { it.name !in referenced && it.lastModified() < yesterday }
                 ?.forEach { it.delete() }
         }
-        saved.get<String>("source")?.let { filename ->
+        if (automaticSession) startBatch() else saved.get<String>("source")?.let { filename ->
             val file = File(File(app.cacheDir, "sources"), File(filename).name)
             runJob {
                 val restored = withContext(worker) {
@@ -66,12 +69,31 @@ class EditorModel(private val app: Application, private val saved: SavedStateHan
         } ?: selection.getOrNull(selectionIndex)?.let(::loadPhoto)
     }
 
-    fun open(uri: Uri) = openShared(listOf(uri))
+    fun open(uri: Uri) = openSelection(listOf(uri), automatic = false)
 
-    fun openShared(uris: List<Uri>) {
+    fun openShared(uris: List<Uri>) = openSelection(uris, profiles.automaticSharing && uris.isNotEmpty())
+
+    private fun rememberAutomaticSession(value: Boolean) {
+        automaticSession = value
+        saved["automaticSession"] = value
+    }
+
+    fun reviewSelection() {
+        rememberAutomaticSession(false)
+        selectPhoto(0)
+    }
+
+    private fun openSelection(uris: List<Uri>, automatic: Boolean) {
         selection = ArrayList(uris)
         saved["selection"] = selection
-        selectPhoto(0)
+        rememberAutomaticSession(automatic)
+        if (automatic) {
+            clearCurrent()
+            openSequence++
+            selectionIndex = 0
+            saved["selectionIndex"] = 0
+            startBatch()
+        } else selectPhoto(0)
     }
 
     fun selectPhoto(index: Int) {
@@ -178,6 +200,10 @@ class EditorModel(private val app: Application, private val saved: SavedStateHan
             pendingShare = listOf(current)
             return
         }
+        startBatch(current)
+    }
+
+    private fun startBatch(current: File? = null) {
         val inputs = selection.toList()
         val previewIndex = selectionIndex
         val settings = profile
@@ -192,9 +218,13 @@ class EditorModel(private val app: Application, private val saved: SavedStateHan
                         ensureActive()
                         position = index + 1
                         withContext(Dispatchers.Main.immediate) { batchPosition = position }
-                        if (index == previewIndex) current else {
+                        if (current != null && index == previewIndex) current else {
                             val source = importPhoto(app, uri)
-                            try { encodeForShare(app, source, settings).also(generated::add) }
+                            try { encodeForShare(app, source, settings).also { file ->
+                                generated.add(file)
+                                if (current == null && settings.targetBytes > 0 && file.length() > settings.targetBytes)
+                                    throw TargetSizeMissed()
+                            } }
                             finally { source.file.delete() }
                         }
                     }
@@ -202,6 +232,10 @@ class EditorModel(private val app: Application, private val saved: SavedStateHan
                 pendingShare = files
                 generated.clear()
             } catch (e: CancellationException) { throw e }
+            catch (_: TargetSizeMissed) {
+                ensureActive()
+                message = app.getString(R.string.batch_target_missed, position, inputs.size)
+            }
             catch (_: Exception) { ensureActive(); message = app.getString(R.string.batch_failed, position, inputs.size) }
             catch (_: OutOfMemoryError) { ensureActive(); message = "Zu wenig Speicher für Bild $position. Bitte eine kleinere Bildkante wählen." }
             finally {
@@ -210,6 +244,8 @@ class EditorModel(private val app: Application, private val saved: SavedStateHan
             }
         }
     }
+
+    private class TargetSizeMissed : Exception()
 
     fun finishShare(delivered: Boolean) {
         val files = pendingShare ?: return
@@ -237,6 +273,7 @@ class EditorModel(private val app: Application, private val saved: SavedStateHan
         busy = false
     }
     fun clearPhoto() {
+        rememberAutomaticSession(false)
         selection = arrayListOf()
         selectionIndex = 0
         saved.remove<ArrayList<Uri>>("selection")

@@ -5,6 +5,7 @@ import android.graphics.ImageDecoder
 import android.graphics.Rect
 import android.graphics.RectF
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
@@ -54,7 +55,7 @@ internal fun comparisonCrop(file: File, photo: Dimensions, bounds: RectF, viewpo
 private fun halfExtent(pixels: Int, imagePixels: Int, scale: Float) =
     (pixels / (2f * imagePixels * scale)).coerceIn(0f, .5f)
 
-@Composable fun Comparison(source: File, result: ResultPhoto, modifier: Modifier = Modifier) {
+@Composable fun Comparison(source: File, result: ResultPhoto, modifier: Modifier = Modifier, expand: (Boolean) -> Unit) {
     var viewport by remember { mutableStateOf(IntSize.Zero) }
     var requestedZoom by rememberSaveable(source.name) { mutableFloatStateOf(1f) }
     var centerX by rememberSaveable(source.name) { mutableFloatStateOf(.5f) }
@@ -113,6 +114,7 @@ private fun halfExtent(pixels: Int, imagePixels: Int, scale: Float) =
                     Text(label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 8.dp))
                     Box(Modifier.fillMaxSize().background(Color.White)
                         .onSizeChanged { if (left) viewport = it }
+                        .clickable(onClickLabel = stringResource(R.string.open_detail)) { expand(left) }
                         .pointerInput(source) {
                             detectTransformGestures { centroid, pan, factor, _ -> transform(centroid, pan, factor) }
                         }, contentAlignment = Alignment.Center) {

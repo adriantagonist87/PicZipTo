@@ -10,7 +10,7 @@
     <string name="rename">Umbenennen</string>
     <string name="reset">Zurücksetzen</string>
     <string name="compression">Kompression</string>
-    <string name="max_edge">Maximale Bildkante</string>
+    <string name="max_edge">Bildkante</string>
     <string name="encoder">Encoder</string>
     <string name="encoder_fallback">Android-JPEG · Jpegli ist auf dieser Gerätearchitektur nicht verfügbar.</string>
     <string name="method">Verfahren</string>
@@ -41,8 +41,6 @@
     <string name="opacity" formatted="false">Deckkraft (%)</string>
     <string name="sdr_notice">Ausgabe als SDR-JPG in sRGB. Erweiterte Farbräume und HDR werden auf den SDR-Bildinhalt reduziert.</string>
     <string name="apply">Übernehmen</string>
-    <string name="detail_100" formatted="false">Detailansicht · 100 %</string>
-    <string name="drag_detail">Zum Verschieben über das Bild streichen.</string>
     <string name="close">Schließen</string>
     <string name="prepare_photo">Foto vorbereiten</string>
     <string name="home_help">Ein Foto auswählen oder Bilder in der Galerie über „Teilen“ an PicZipTo senden.</string>
@@ -61,17 +59,14 @@
     <string name="original_size">Originalgröße</string>
     <string name="target_size">Ziel-Dateigröße</string>
     <string name="manual_quality">Manuelle Qualität</string>
-    <string name="light_stamp">Schwarze Schrift auf Weiß</string>
-    <string name="dark_stamp">Weiße Schrift auf Schwarz</string>
+    <string name="light_stamp">Schwarz auf Weiß</string>
+    <string name="dark_stamp">Weiß auf Schwarz</string>
     <string name="stamp_preview">Stempelvorschau</string>
-    <string name="detail_image">JPG-Ausschnitt</string>
     <string name="output_image">Fertiges JPG</string>
     <string name="open_detail">Detailansicht öffnen</string>
     <string name="export_label">JPG-Export</string>
     <string name="output_name">Dateinamen-Präfix</string>
     <string name="output_destination">Speicherort: Pictures/PicZipTo. Jedes JPG erhält einen eindeutigen Namen.</string>
-    <string name="detail_loading">Bildausschnitt wird geladen …</string>
-    <string name="detail_unavailable">Das temporäre JPG ist nicht mehr verfügbar. Bitte das Foto erneut verarbeiten.</string>
     <string name="compare">Vergleichen</string>
     <string name="original">Original</string>
     <string name="jpeg">JPG</string>
@@ -83,7 +78,7 @@
     <string name="next_image">Weiter</string>
     <string name="comparison_error">Dieser Ausschnitt konnte nicht geladen werden.</string>
     <string name="zoom_max">1.500 %</string>
-    <string name="sharpening">Schärfen vor dem Verkleinern</string>
+    <string name="sharpening">Schärfung</string>
     <string name="sharp_off">Aus</string>
     <string name="sharp_low">Leicht</string>
     <string name="sharp_medium">Mittel</string>
@@ -92,4 +87,17 @@
     <string name="save_current">Bild speichern</string>
     <string name="batch_progress">Bild %1$d von %2$d wird für das Teilen vorbereitet.</string>
     <string name="batch_failed">Bild %1$d von %2$d konnte nicht verarbeitet werden. Bitte Quelle, Einstellungen und freien Speicher prüfen und erneut teilen.</string>
+    <string name="auto_share">Automatisch weiterteilen</string>
+    <string name="auto_title">Bilder werden vorbereitet</string>
+    <string name="open_editor">Im Editor öffnen</string>
+    <string name="batch_target_missed">Bild %1$d von %2$d überschreitet die Zielgröße. Im Editor kannst du die Einstellungen anpassen.</string>
+    <string name="full_original">Original im Vollbild</string>
+    <string name="full_jpg">JPG im Vollbild</string>
+    <string name="image_tab">Bild</string>
+    <string name="stamp_tab">Stempel</string>
+    <string name="layout_tab">Layout</string>
+    <string name="export_tab">Export</string>
+    <string name="profile_actions">Profilaktionen</string>
+    <string name="empty_text">Eingeben</string>
+    <string name="date_short">Datum</string>
 </resources>

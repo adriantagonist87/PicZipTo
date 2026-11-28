@@ -5,8 +5,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.res.stringResource
@@ -35,7 +39,9 @@ private val draftSaver = Saver<Profile, String>(save = { it.json().toString() },
     var nameEdit by rememberSaveable { mutableStateOf("") }
     var newName by rememberSaveable { mutableStateOf("") }
     var loadingLogo by remember { mutableStateOf(false) }
-    var targetValid by remember { mutableStateOf(true) }
+    var targetValid by rememberSaveable { mutableStateOf(true) }
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var automatic by rememberSaveable { mutableStateOf(model.profiles.automaticSharing) }
     val photo = model.photo
     var preview by remember { mutableStateOf<Bitmap?>(null) }
     var previewError by remember { mutableStateOf<String?>(null) }
@@ -62,32 +68,70 @@ private val draftSaver = Saver<Profile, String>(save = { it.json().toString() },
             }, enabled = name.isNotEmpty() && name !in known) { Text(stringResource(R.string.confirm)) }
         }, dismissButton = { TextButton(onClick = { nameEdit = "" }) { Text(stringResource(R.string.cancel)) } })
     }
-    Column(Modifier.fillMaxSize()) {
-        if (photo != null) {
-            preview?.let { Image(it.asImageBitmap(), stringResource(R.string.stamp_preview), Modifier.fillMaxWidth().height(110.dp)) }
-            previewError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(stringResource(R.string.edit_profile), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            Panel {
+    var profileRevision by rememberSaveable { mutableIntStateOf(0) }
+    val state = key(profileRevision) { rememberSaveableStateHolder() }
+    var actions by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize().imePadding().padding(horizontal = 12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) {
                 Choice(stringResource(R.string.profile), (known + draft.name).distinct(), draft.name, { it }) {
-                    draft = model.profiles.load(it); renamedFrom = null
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    TextButton(onClick = { nameEdit = "Duplizieren"; newName = draft.name + " Kopie" }) { Text(stringResource(R.string.duplicate)) }
-                    if (Profile.presets.none { it.name == draft.name }) TextButton(onClick = {
-                        nameEdit = "Umbenennen"; newName = draft.name
-                    }) { Text(stringResource(R.string.rename)) }
-                    TextButton(onClick = { draft = Profile.presets.find { it.name == draft.name } ?: Profile(name = draft.name) }) { Text(stringResource(R.string.reset)) }
+                    draft = model.profiles.load(it)
+                    profileRevision++
+                    renamedFrom = null
+                    targetValid = true
                 }
             }
-            CompressionControls(draft, { draft = it }) { targetValid = it }
-            StampControls(model, draft, { draft = it }) { loadingLogo = it }
-            ExportControls(draft) { draft = it }
+            Box {
+                TextButton(onClick = { actions = true }, modifier = Modifier.semanticsLabel(stringResource(R.string.profile_actions)),
+                    contentPadding = PaddingValues(horizontal = 8.dp)) { Text("⋮", style = MaterialTheme.typography.titleLarge) }
+                DropdownMenu(expanded = actions, onDismissRequest = { actions = false }) {
+                    DropdownMenuItem(text = { Text(stringResource(R.string.duplicate)) }, onClick = {
+                        actions = false; nameEdit = "Duplizieren"; newName = draft.name + " Kopie"
+                    })
+                    if (Profile.presets.none { it.name == draft.name }) DropdownMenuItem(text = { Text(stringResource(R.string.rename)) }, onClick = {
+                        actions = false; nameEdit = "Umbenennen"; newName = draft.name
+                    })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.reset)) }, onClick = {
+                        actions = false
+                        profileRevision++
+                        targetValid = true
+                        draft = Profile.presets.find { it.name == draft.name } ?: Profile(name = draft.name)
+                    })
+                }
+            }
         }
-        Surface(shadowElevation = 3.dp) {
-            Button(onClick = { model.applyProfile(draft, renamedFrom); close() }, enabled = !loadingLogo && previewError == null && targetValid,
-                modifier = Modifier.fillMaxWidth().padding(12.dp)) { Text(stringResource(R.string.apply)) }
+        val tabs = listOf(R.string.image_tab, R.string.stamp_tab, R.string.layout_tab, R.string.export_tab)
+        SecondaryTabRow(selectedTabIndex = tab) {
+            tabs.forEachIndexed { index, title ->
+                Tab(selected = tab == index, onClick = { tab = index }, enabled = !loadingLogo) {
+                    Box(Modifier.heightIn(min = 42.dp), contentAlignment = Alignment.Center) {
+                        Text(stringResource(title), style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+            }
+        }
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+            state.SaveableStateProvider(tab) {
+                when (tab) {
+                    0 -> CompressionControls(draft, { draft = it }) { targetValid = it }
+                    1, 2 -> StampControls(model, draft, { draft = it }, appearance = tab == 2) { loadingLogo = it }
+                    3 -> {
+                        Toggle(stringResource(R.string.auto_share), automatic) { automatic = it }
+                        ExportControls(draft) { draft = it }
+                    }
+                }
+            }
+            if (photo != null && tab in 1..2) preview?.let {
+                Image(it.asImageBitmap(), stringResource(R.string.stamp_preview), Modifier.fillMaxWidth().height(84.dp))
+            }
+            previewError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        }
+        Button(onClick = {
+            model.profiles.automaticSharing = automatic
+            model.applyProfile(draft, renamedFrom)
+            close()
+        }, enabled = !loadingLogo && previewError == null && targetValid, modifier = Modifier.align(Alignment.End)) {
+            Text(stringResource(R.string.apply))
         }
     }
 }
@@ -103,16 +147,11 @@ private val draftSaver = Saver<Profile, String>(save = { it.json().toString() },
         runCatching { it.multiply(java.math.BigDecimal.valueOf(unitBytes)).longValueExact() }.getOrNull()
     }?.takeIf { it in 1000..100_000_000 }
     SideEffect { onValid(draft.targetBytes == 0L || parsedTarget != null) }
-    Panel {
-        if (profilePicker == null) Text(stringResource(R.string.compression), style = MaterialTheme.typography.titleMedium)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (profilePicker != null) Box(Modifier.weight(1f)) { profilePicker() }
-            Box(Modifier.weight(1f)) {
-                Choice(stringResource(R.string.max_edge), Profile.edges, draft.edge, {
-                    if (it == 0) stringResource(R.string.original_size) else "$it px"
-                }) { change(draft.copy(edge = it)) }
-            }
-        }
+    Column(Modifier.fillMaxWidth()) {
+        profilePicker?.invoke()
+        Choice(stringResource(R.string.max_edge), Profile.edges, draft.edge, {
+            if (it == 0) stringResource(R.string.original_size) else "$it px"
+        }) { change(draft.copy(edge = it)) }
         if (draft.targetBytes == 0L) {
             IntSlider(stringResource(if (draft.native && Jpegli.available) R.string.jpegli_quality else R.string.jpeg_quality), draft.quality, 40..100) { change(draft.copy(quality = it)) }
         } else {
@@ -140,7 +179,7 @@ private val draftSaver = Saver<Profile, String>(save = { it.json().toString() },
     }
 }
 
-@Composable fun StampControls(model: EditorModel, draft: Profile, change: (Profile) -> Unit, onLoading: (Boolean) -> Unit) {
+@Composable fun StampControls(model: EditorModel, draft: Profile, change: (Profile) -> Unit, appearance: Boolean? = null, onLoading: (Boolean) -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     var loadingLogo by remember { mutableStateOf(false) }
     val currentDraft by rememberUpdatedState(draft)
@@ -155,30 +194,34 @@ private val draftSaver = Saver<Profile, String>(save = { it.json().toString() },
         }
     }
     SideEffect { onLoading(loadingLogo) }
-    Panel {
-        Text(stringResource(R.string.stamp_frame), style = MaterialTheme.typography.titleMedium)
-        Choice(stringResource(R.string.placement), Placement.entries, draft.placement, { it.title }) {
+    Column(Modifier.fillMaxWidth()) {
+        if (appearance != true || draft.placement == Placement.OFF) Choice(stringResource(R.string.placement), Placement.entries, draft.placement, { it.title }) {
             val corner = if (it == Placement.FRAME && draft.corner == Corner.TR) Corner.BR
                 else if (it == Placement.FRAME && draft.corner == Corner.TL) Corner.BL else draft.corner
             change(draft.copy(placement = it, corner = corner))
         }
-        if (draft.placement != Placement.OFF) {
+        if (draft.placement != Placement.OFF && appearance != true) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Flag(stringResource(R.string.date_short), draft.date) { change(draft.copy(date = it)) }
+                Flag(stringResource(R.string.capture_time), draft.time) { change(draft.copy(time = it)) }
+                Flag(stringResource(R.string.visible_gps), draft.gps) { change(draft.copy(gps = it)) }
+            }
+            if (draft.gps) Text(stringResource(R.string.gps_notice), style = MaterialTheme.typography.bodySmall)
+            TextSetting(stringResource(R.string.custom_text), draft.text, 1000) { change(draft.copy(text = it)) }
+            TextSetting(stringResource(R.string.stamp_template), draft.template, 500, hint = stringResource(R.string.template_tokens)) {
+                change(draft.copy(template = it))
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { logoPicker.launch(arrayOf("image/png")) }, enabled = !loadingLogo) {
+                    Text(stringResource(if (draft.logo.isEmpty()) R.string.pick_logo else R.string.replace_logo))
+                }
+                if (draft.logo.isNotEmpty()) TextButton(onClick = { change(draft.copy(logo = "")) }) { Text(stringResource(R.string.remove_logo)) }
+            }
+        }
+        if (draft.placement != Placement.OFF && appearance != false) {
             Choice(stringResource(R.string.alignment), if (draft.placement == Placement.FRAME) listOf(Corner.BL, Corner.BR) else Corner.entries,
                 draft.corner, { it.title }) { change(draft.copy(corner = it)) }
-            Toggle(stringResource(R.string.capture_date), draft.date) { change(draft.copy(date = it)) }
-            Toggle(stringResource(R.string.capture_time), draft.time) { change(draft.copy(time = it)) }
-            Toggle(stringResource(R.string.visible_gps), draft.gps) { change(draft.copy(gps = it)) }
-            Text(stringResource(R.string.gps_notice))
-            OutlinedTextField(draft.text, { change(draft.copy(text = it.take(1000))) }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.custom_text)) })
-            OutlinedTextField(draft.template, { change(draft.copy(template = it.take(500))) }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.stamp_template)) },
-                supportingText = { Text(stringResource(R.string.template_tokens)) })
-            OutlinedButton(onClick = { logoPicker.launch(arrayOf("image/png")) }, enabled = !loadingLogo) {
-                Text(stringResource(if (draft.logo.isEmpty()) R.string.pick_logo else R.string.replace_logo))
-            }
-            if (draft.logo.isNotEmpty()) {
-                TextButton(onClick = { change(draft.copy(logo = "")) }) { Text(stringResource(R.string.remove_logo)) }
-                IntSlider(stringResource(R.string.logo_width), draft.logoSize, 5..30) { change(draft.copy(logoSize = it)) }
-            }
+            if (draft.logo.isNotEmpty()) IntSlider(stringResource(R.string.logo_width), draft.logoSize, 5..30) { change(draft.copy(logoSize = it)) }
             Choice(stringResource(R.string.colors), listOf(false, true), draft.light,
                 { stringResource(if (it) R.string.light_stamp else R.string.dark_stamp) }) { change(draft.copy(light = it)) }
             IntSlider(stringResource(R.string.font_size), draft.font, 1..6) { change(draft.copy(font = it)) }
@@ -190,17 +233,46 @@ private val draftSaver = Saver<Profile, String>(save = { it.json().toString() },
 }
 
 @Composable fun ExportControls(draft: Profile, change: (Profile) -> Unit) {
-    Panel {
-        Text(stringResource(R.string.export_label), style = MaterialTheme.typography.titleMedium)
-        OutlinedTextField(draft.outputName, { change(draft.copy(outputName = it.take(48))) }, Modifier.fillMaxWidth(),
-            singleLine = true, label = { Text(stringResource(R.string.output_name)) })
-        Text(stringResource(R.string.output_destination))
-        Text(stringResource(R.string.sdr_notice))
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        TextSetting(stringResource(R.string.output_name), draft.outputName, 48, singleLine = true) { change(draft.copy(outputName = it)) }
+        Text(stringResource(R.string.output_destination), style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.sdr_notice), style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable private fun Flag(label: String, value: Boolean, change: (Boolean) -> Unit) {
+    Row(Modifier.toggleable(value = value, role = androidx.compose.ui.semantics.Role.Checkbox) { change(it) }
+        .heightIn(min = 44.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Checkbox(value, onCheckedChange = null)
+        Spacer(Modifier.width(4.dp))
+        Text(label, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+@Composable private fun TextSetting(label: String, value: String, limit: Int, singleLine: Boolean = false,
+                                    hint: String? = null, change: (String) -> Unit) {
+    var editing by rememberSaveable { mutableStateOf(false) }
+    if (editing) {
+        var input by rememberSaveable { mutableStateOf(value) }
+        AlertDialog(onDismissRequest = { editing = false }, title = { Text(label) }, text = {
+            OutlinedTextField(input, { input = it.take(limit) }, singleLine = singleLine, maxLines = if (singleLine) 1 else 5,
+                supportingText = hint?.let { { Text(it) } }, modifier = Modifier.fillMaxWidth())
+        }, confirmButton = { TextButton(onClick = { change(input); editing = false }) { Text(stringResource(R.string.apply)) } },
+            dismissButton = { TextButton(onClick = { editing = false }) { Text(stringResource(R.string.cancel)) } })
+    }
+    SettingRow(label) {
+        TextButton(onClick = { editing = true }) {
+            Text(value.ifBlank { stringResource(R.string.empty_text) }.replace('\n', ' '), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 
 @Composable fun IntSlider(label: String, value: Int, range: IntRange, change: (Int) -> Unit) {
-    Text("$label · $value")
-    Slider(value.toFloat(), { change(it.roundToInt()) }, valueRange = range.first.toFloat()..range.last.toFloat(),
-        steps = range.last - range.first - 1, modifier = Modifier.semanticsLabel(label))
+    SettingRow(label, valueWeight = .6f) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Slider(value.toFloat(), { change(it.roundToInt()) }, valueRange = range.first.toFloat()..range.last.toFloat(),
+                steps = range.last - range.first - 1, modifier = Modifier.weight(1f).semanticsLabel(label))
+            Text(value.toString(), modifier = Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelLarge)
+        }
+    }
 }

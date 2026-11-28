@@ -11,7 +11,11 @@ PicZipTo verkleinert JPG-, HEIC-, PNG- und WebP-Bilder für Dokumentation, E-Mai
 3. Wenn die Einstellungen passen, direkt **3 Bilder teilen** (bzw. die angezeigte Anzahl) antippen und die Ziel-App wählen. PicZipTo komprimiert und stempelt die gesamte Auswahl und übergibt alle JPGs zusammen in der ursprünglichen Reihenfolge. Die temporären Dateien liegen im privaten App-Cache.
 4. **Weiter** und **Zurück** dienen zur Kontrolle einzelner Bilder. **Bild speichern** legt das angezeigte JPG auf Wunsch in `Pictures/PicZipTo` ab.
 
-Unter der Vorschau lassen sich Profil, Bildkante, Qualität, Schärfung, Encoder und Zielgröße ändern. **Vergleichen** zeigt links das Original und rechts das fertige JPG. Beide Ausschnitte lassen sich gemeinsam zoomen und verschieben. **100 %** entspricht einem Bildschirmpixel pro JPG-Pixel. **1.500 %** zeigt denselben Ausschnitt mit fünfzehnfacher Pixelvergrößerung. Die Beschriftungsleiste ist in der **JPG-Vorschau** sichtbar.
+**Automatisch weiterteilen** ist unter **Einstellungen → Export** zuschaltbar. Mit **Übernehmen** gilt die Option für alle Profile. Bei der nächsten Bildfreigabe aus der Galerie zeigt PicZipTo sofort den Fortschritt. Sobald alle JPGs mit dem aktiven Profil fertig sind, öffnet sich die Android-App-Auswahl. **Foto auswählen** auf dem Startbildschirm führt weiterhin in den Editor.
+
+Die Einstellungen sind in **Bild**, **Stempel**, **Layout** und **Export** gegliedert. Profilaktionen wie Duplizieren oder Umbenennen stehen im Menü neben dem Profilnamen.
+
+Unter der Vorschau lassen sich Profil, Bildkante, Qualität, Schärfung, Encoder und Zielgröße ändern. **Vergleichen** zeigt links das Original und rechts das fertige JPG. Beide Ausschnitte lassen sich gemeinsam zoomen und verschieben. **100 %** entspricht einem Bildschirmpixel pro JPG-Pixel. **1.500 %** zeigt denselben Ausschnitt mit fünfzehnfacher Pixelvergrößerung. Tippen auf das Bild öffnet es vor schwarzem Hintergrund im Vollbild. Im Vergleich öffnet die linke Hälfte das Original, die rechte das fertige JPG einschließlich einer etwaigen Beschriftungsleiste. Mit zwei Fingern zoomen, mit einem Finger den Ausschnitt verschieben. Erneutes Antippen oder Android-Zurück schließt das Vollbild.
 
 ## Profile und Bildausgabe
 
@@ -26,7 +30,7 @@ Unter der Vorschau lassen sich Profil, Bildkante, Qualität, Schärfung, Encoder
 
 Im manuellen Modus genügt ein Encode. Im Zielgrößenmodus sind 1 KB bis 100 MB zulässig, dezimal gerechnet. Die App misst bis zu acht JPEG-Kandidaten und wählt die höchste passende getestete Qualität. Die Mindestqualität und Auflösung bleiben wirksam. Ein unerreichbares Ziel wird mit der tatsächlichen Ergebnisgröße angezeigt. Auf Geräten ohne Jpegli übernimmt Android-JPEG. Die Ergebnisansicht nennt den verwendeten Encoder.
 
-**Schärfen vor dem Verkleinern** bietet die Stufen Aus, Leicht, Mittel und Stark. Der Filter hebt Kanten und feine Strukturen im Original hervor. Sein Radius richtet sich nach der gewählten Ausgabegröße. „Stark“ zeichnet Kanten kräftiger nach, „Leicht“ hält den Eingriff klein. Die Wirkung lässt sich rechts im Vergleich bei **100 %** am fertigen JPG beurteilen. Anschließend hinzugefügte Stempel und Logos behalten ihre eigene Kantenschärfe. Die Einstellung wird je Profil gespeichert und ist ab Werk ausgeschaltet.
+**Schärfung** wirkt vor dem Verkleinern und bietet die Stufen Aus, Leicht, Mittel und Stark. Der Filter hebt Kanten und feine Strukturen im Original hervor. Sein Radius richtet sich nach der gewählten Ausgabegröße. „Stark“ zeichnet Kanten kräftiger nach, „Leicht“ hält den Eingriff klein. Die Wirkung lässt sich rechts im Vergleich bei **100 %** am fertigen JPG beurteilen. Anschließend hinzugefügte Stempel und Logos behalten ihre eigene Kantenschärfe. Die Einstellung wird je Profil gespeichert und ist ab Werk ausgeschaltet.
 
 **Stempel** können Aufnahmedatum, Uhrzeit, GPS, Dateinamen, Kameradaten, Freitext und ein eigenes transparentes PNG enthalten. Zur Auswahl stehen vier Ecken oder eine zusätzliche Beschriftungsleiste mit weißer Schrift auf Schwarz. Die alternative helle Darstellung kann im Profil gewählt werden. Fehlende Metadaten werden ausgelassen. GPS ist ab Werk ausgeschaltet. Sichtbar eingebrannte Koordinaten bleiben in den Bildpixeln. Eingabe-EXIF wird beim Export verworfen. Der Export verwendet SDR/sRGB. HEIC-Unterstützung hängt vom Systemdecoder ab.
 

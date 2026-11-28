@@ -1,4 +1,4 @@
-# PicZipTo 1.2.1
+# PicZipTo 1.3.0
 
 | Meilenstein | Ergebnis | Nachweis |
 | --- | --- | --- |
@@ -20,3 +20,5 @@ Version 1.1.0 ergänzt Mehrfachfreigaben, den synchronen Original/JPG-Vergleich,
 Version 1.2.0 verarbeitet die komplette Galerieauswahl mit einem Profil und übergibt alle JPGs in einem gemeinsamen Share-Intent. Der Vergleich bietet direkte Zoomstufen für 100 % und 1.500 %. Die optionale Schärfung auf Originalpixeln wirkt auch im Stapel. [Abnahme](docs/13_ACCEPTANCE.md#version-120)
 
 Version 1.2.1 unterscheidet die drei Schärfungsstufen auch nach der Verkleinerung und JPEG-Kodierung. Messwerte an einer weichen Kante und an feiner Textur stehen in der [Abnahme](docs/13_ACCEPTANCE.md#version-121).
+
+Version 1.3.0 ergänzt die automatische Übergabe eingehender Galerieauswahlen, vier kompakte Einstellungsbereiche und eine bildschirmfüllende Ansicht mit Zwei-Finger-Zoom. [Abnahme](docs/13_ACCEPTANCE.md#version-130)
