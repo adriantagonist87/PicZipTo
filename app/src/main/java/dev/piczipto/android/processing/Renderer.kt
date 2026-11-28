@@ -15,7 +15,7 @@ data class Rendered(val bitmap: Bitmap, val original: Dimensions)
 fun renderPhoto(context: Context, source: SourcePhoto, p: Profile, previewEdge: Int? = null): Rendered {
     var original = Dimensions(1, 1)
     val bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(source.file)) { decoder, info, _ ->
-        require(info.mimeType in setOf("image/jpeg", "image/heic", "image/heif")) { "Bitte ein JPG oder unterstütztes HEIC/HEIF wählen." }
+        require(info.mimeType in setOf("image/jpeg", "image/heic", "image/heif", "image/png", "image/webp")) { "Bitte ein JPG, PNG, WebP oder unterstütztes HEIC/HEIF wählen." }
         original = Dimensions(info.size.width, info.size.height)
         val size = original.fit(p.edge).let { if (previewEdge != null) it.fit(previewEdge) else it }
         memoryCheck(size.width, size.height)
@@ -26,6 +26,10 @@ fun renderPhoto(context: Context, source: SourcePhoto, p: Profile, previewEdge: 
     }
     try {
         if (android.os.Build.VERSION.SDK_INT >= 34 && bitmap.hasGainmap()) bitmap.gainmap = null
+        if (bitmap.hasAlpha()) {
+            Canvas(bitmap).drawColor(Color.WHITE, PorterDuff.Mode.DST_OVER)
+            bitmap.setHasAlpha(false)
+        }
         val output = if (p.placement == Placement.OFF) bitmap else drawStamp(context, bitmap, p, stampText(p, source.metadata))
         if (output !== bitmap) bitmap.recycle()
         return Rendered(output, original)
@@ -44,7 +48,7 @@ private fun drawStamp(context: Context, photo: Bitmap, p: Profile, text: String)
         val pad = (short * p.padding / 100f).roundToInt().coerceIn(0, (w - 1) / 5)
         val font = maxOf(1f, short * p.font / 100f)
         val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = if (p.light) Color.rgb(12, 28, 20) else Color.WHITE
+            color = if (p.light) Color.BLACK else Color.WHITE
             textSize = font
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         }
@@ -69,7 +73,7 @@ private fun drawStamp(context: Context, photo: Bitmap, p: Profile, text: String)
         val y = if (frame) h else if (p.corner == Corner.BL || p.corner == Corner.BR) h - boxH else 0
         if (frame) canvas.drawBitmap(photo, null, Rect(0, 0, w, h), null)
         val bg = Paint().apply {
-            color = if (p.light) Color.WHITE else Color.rgb(12, 28, 20)
+            color = if (p.light) Color.WHITE else Color.BLACK
             alpha = if (frame) 255 else (255 * p.opacity / 100)
         }
         canvas.drawRect(if (frame) 0f else x.toFloat(), y.toFloat(), if (frame) w.toFloat() else (x + boxW).toFloat(), (y + boxH).toFloat(), bg)

@@ -1,4 +1,4 @@
-# PicZipTo 1.0.1
+# PicZipTo 1.1.0
 
 | Meilenstein | Ergebnis | Nachweis |
 | --- | --- | --- |
@@ -14,3 +14,5 @@ Die Release-APK ist für Android ab API 29 vorgesehen. Getestet wurden ARM64-Emu
 Version 1.0.1 ergänzt die optionale Android-Freigabe für Aufnahmeorte. Die Vorschau unterscheidet die Lesbarkeit der übergebenen Daten vom Inhalt des Originals. [GPS-Abnahme](docs/RELEASE_QA.md#gps-korrektur-in-101)
 
 Der lokale WLAN-Updater hat auf einem physischen Galaxy S24 Ultra dieselbe APK-Prüfsumme wie beim stabilen GitHub-Release v1.0.1 bestätigt. Die bereits installierte Version konnte auf dem Gerät bleiben. [Release-Ablauf](docs/11_PROJECT_GOVERNANCE.md#stabile-releases-auf-dem-galaxy-s24)
+
+Version 1.1.0 ergänzt Mehrfachfreigaben, den synchronen Original/JPG-Vergleich, direkt bedienbare Umwandlungseinstellungen und die schwarze Beschriftungsleiste. PNG und WebP können als JPG exportiert werden. [Abnahme](docs/13_ACCEPTANCE.md#version-110)

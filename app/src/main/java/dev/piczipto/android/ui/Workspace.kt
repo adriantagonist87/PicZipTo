@@ -24,6 +24,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.piczipto.android.EditorModel
 import dev.piczipto.android.R
+import dev.piczipto.android.importphoto.SourcePhoto
+import dev.piczipto.android.processing.ResultPhoto
 import dev.piczipto.android.profile.Profile
 import java.text.NumberFormat
 import java.util.Locale
@@ -31,7 +33,8 @@ import java.util.Locale
 private val palette = lightColorScheme(primary = Color(0xff006747), onPrimary = Color.White,
     primaryContainer = Color(0xffd5f7e3), onPrimaryContainer = Color(0xff073e2b),
     background = Color(0xfff5f8f4), surface = Color.White, onSurface = Color(0xff16281e),
-    secondary = Color(0xff376451), outline = Color(0xff698176))
+    secondary = Color(0xff376451), secondaryContainer = Color(0xffd5f7e3),
+    onSecondaryContainer = Color(0xff073e2b), outline = Color(0xff698176))
 fun number(value: Long): String = NumberFormat.getIntegerInstance(Locale.GERMANY).format(value)
 fun shortBytes(value: Long): String = if (value >= 1_000_000) String.format(Locale.GERMANY, "%.2f MB", value / 1e6)
     else String.format(Locale.GERMANY, "%.1f KB", value / 1000.0)
@@ -39,14 +42,14 @@ fun shortBytes(value: Long): String = if (value >= 1_000_000) String.format(Loca
 @Composable fun Workspace(model: EditorModel, share: () -> Unit) {
     var editing by rememberSaveable(model.openSequence) { mutableStateOf(false) }
     val choose = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { if (it != null) model.open(it) }
-    val pick = { choose.launch(arrayOf("image/jpeg", "image/heic", "image/heif")); Unit }
+    val pick = { choose.launch(arrayOf("image/jpeg", "image/heic", "image/heif", "image/png", "image/webp")); Unit }
     val context = LocalContext.current
     var permissionPhoto by rememberSaveable { mutableStateOf<String?>(null) }
     val locationAccess = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         model.retryGps(permissionPhoto, granted)
         permissionPhoto = null
     }
-    BackHandler(editing || model.photo != null || model.busy) {
+    BackHandler(editing || model.photo != null || model.selectionSize > 0 || model.busy) {
         if (editing) editing = false else model.clearPhoto()
     }
     MaterialTheme(colorScheme = palette) {
@@ -58,74 +61,150 @@ fun shortBytes(value: Long): String = if (value >= 1_000_000) String.format(Loca
                     TextButton(onClick = { editing = !editing }, enabled = !model.busy) { Text(stringResource(if (editing) R.string.close else R.string.settings)) }
                 }
             }
+            val photo = model.photo
             if (editing) {
                 Settings(model) { editing = false }
             } else {
-                val result = model.result
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    if (result == null && !model.busy) {
-                        Panel {
-                            Text(stringResource(R.string.prepare_photo), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                            Text(stringResource(R.string.home_help))
-                            Button(onClick = pick, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.pick_photo)) }
+                if (model.selectionSize > 1) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = { model.selectPhoto(model.selectionIndex - 1) }, enabled = model.selectionIndex > 0) {
+                            Text(stringResource(R.string.previous))
+                        }
+                        Text(stringResource(R.string.queue_position, model.selectionIndex + 1, model.selectionSize))
+                        TextButton(onClick = { model.selectPhoto(model.selectionIndex + 1) }, enabled = model.selectionIndex + 1 < model.selectionSize) {
+                            Text(stringResource(R.string.next_image))
                         }
                     }
-                    if (model.busy) Panel {
-                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                        Text(stringResource(R.string.processing))
-                        TextButton(onClick = model::cancel) { Text(stringResource(R.string.cancel)) }
-                    }
-                    if (result != null) {
-                        Text(stringResource(R.string.preview), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                        var detail by remember(result) { mutableStateOf(false) }
-                        if (detail) DetailView(result) { detail = false }
-                        Image(result.preview.asImageBitmap(), stringResource(R.string.output_image), Modifier.fillMaxWidth().heightIn(max = 440.dp)
-                            .aspectRatio(result.preview.width.toFloat() / result.preview.height).clickable(onClickLabel = stringResource(R.string.open_detail)) { detail = true })
-                        Panel {
-                            Text(shortBytes(result.originalBytes) + " → " + shortBytes(result.file.length()), style = MaterialTheme.typography.titleLarge)
-                            val change = 100.0 * (1 - result.file.length().toDouble() / result.originalBytes)
-                            Text(String.format(Locale.GERMANY, "%.1f %% %s", kotlin.math.abs(change), if (change < 0) "größer" else "kleiner"))
-                            Text("${result.original.width} × ${result.original.height} → ${result.size.width} × ${result.size.height} px")
-                            Text("${result.encoder} · Q ${result.quality} · ${number(result.millis)} ms · ${result.attempts}×")
-                            if (!result.targetMet) Text(stringResource(R.string.target_missed), color = MaterialTheme.colorScheme.error)
-                            Text("${number(result.originalBytes)} → ${number(result.file.length())} Byte", style = MaterialTheme.typography.bodySmall)
-                        }
-                        val meta = model.photo?.metadata
-                        Text(listOf(if (meta?.captured == null) "Aufnahmezeit fehlt" else meta.date + " " + meta.time,
-                            stringResource(if (meta?.gps.isNullOrBlank()) R.string.gps_unavailable else R.string.gps_present)).joinToString(" · "))
-                        val photo = model.photo
-                        if (photo?.canRequestGps == true) {
-                            TextButton(onClick = {
-                                val permission = Manifest.permission.ACCESS_MEDIA_LOCATION
-                                if (context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) {
-                                    model.retryGps(photo.file.name, true)
-                                } else {
-                                    permissionPhoto = photo.file.name
-                                    locationAccess.launch(permission)
-                                }
-                            }) { Text(stringResource(R.string.read_photo_gps)) }
-                        } else if (meta?.gps.isNullOrBlank()) {
-                            Text(stringResource(R.string.gps_original_hint), style = MaterialTheme.typography.bodySmall)
-                        }
-                        TextButton(onClick = pick) { Text(stringResource(if (meta?.gps.isNullOrBlank()) R.string.pick_original else R.string.pick_another)) }
-                    }
-                    if (result == null && !model.busy) Panel {
-                        Text(stringResource(R.string.active_profile), style = MaterialTheme.typography.titleMedium)
-                        Text(profileSummary(model.profile))
-                        TextButton(onClick = { editing = true }) { Text(stringResource(R.string.edit_profile)) }
-                    }
-
                 }
-                model.message?.let { Text(it, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp), fontWeight = FontWeight.SemiBold) }
-                if (result != null) Surface(shadowElevation = 3.dp) {
-                    Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        OutlinedButton(onClick = model::save, enabled = !model.saving, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.save)) }
-                        Button(onClick = share, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.share)) }
+                if (photo != null) {
+                    var targetValid by remember(photo.file) { mutableStateOf(true) }
+                    var loadingLogo by remember(photo.file) { mutableStateOf(false) }
+                    val result = model.result
+                    EditorLayout(viewer = { modifier ->
+                        PhotoPreview(photo, result, model.busy, modifier)
+                    }, controls = { modifier ->
+                        ConversionControls(model, photo, result, modifier, pick, { targetValid = it }, { loadingLogo = it }) {
+                            val permission = Manifest.permission.ACCESS_MEDIA_LOCATION
+                            if (context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) {
+                                model.retryGps(photo.file.name, true)
+                            } else {
+                                permissionPhoto = photo.file.name
+                                locationAccess.launch(permission)
+                            }
+                        }
+                    })
+                    model.message?.let { Text(it, Modifier.padding(horizontal = 12.dp), color = MaterialTheme.colorScheme.onSurface) }
+                    Surface(shadowElevation = 3.dp) {
+                        val ready = result != null && !model.busy && targetValid && !loadingLogo
+                        Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (model.busy) TextButton(model::cancel) { Text(stringResource(R.string.cancel)) }
+                            OutlinedButton(onClick = model::save, enabled = ready && !model.saving, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.save)) }
+                            Button(onClick = share, enabled = ready, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.share)) }
+                        }
+                    }
+                } else {
+                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        if (model.busy) Panel {
+                            LinearProgressIndicator(Modifier.fillMaxWidth())
+                            Text(stringResource(R.string.processing))
+                            TextButton(onClick = model::cancel) { Text(stringResource(R.string.cancel)) }
+                        } else {
+                            Panel {
+                                Text(stringResource(R.string.prepare_photo), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                                Text(stringResource(R.string.home_help))
+                                Button(onClick = pick, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.pick_photo)) }
+                            }
+                            Panel {
+                                Text(stringResource(R.string.active_profile), style = MaterialTheme.typography.titleMedium)
+                                Text(profileSummary(model.profile))
+                                TextButton(onClick = { editing = true }) { Text(stringResource(R.string.edit_profile)) }
+                            }
+                        }
+                        model.message?.let { Text(it) }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable private fun ColumnScope.EditorLayout(viewer: @Composable (Modifier) -> Unit, controls: @Composable (Modifier) -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+        if (maxWidth > maxHeight && maxWidth >= 560.dp) {
+            Row {
+                viewer(Modifier.weight(1f).fillMaxHeight())
+                controls(Modifier.weight(1f).fillMaxHeight())
+            }
+        } else {
+            val previewHeight = maxHeight * .43f
+            Column {
+                viewer(Modifier.fillMaxWidth().height(previewHeight))
+                controls(Modifier.fillMaxWidth().weight(1f))
+            }
+        }
+    }
+}
+
+@Composable private fun PhotoPreview(photo: SourcePhoto, result: ResultPhoto?, busy: Boolean, modifier: Modifier) {
+    var compare by rememberSaveable { mutableStateOf(false) }
+    var detail by rememberSaveable(photo.file.name) { mutableStateOf(false) }
+    if (detail && result != null) DetailView(result) { detail = false }
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Row {
+            FilterChip(selected = !compare, onClick = { compare = false }, label = { Text(stringResource(R.string.preview)) })
+            Spacer(Modifier.width(8.dp))
+            FilterChip(selected = compare, onClick = { compare = true }, label = { Text(stringResource(R.string.compare)) })
+        }
+        if (result != null && compare) Comparison(photo.file, result, Modifier.weight(1f))
+        else if (result != null) Image(result.preview.asImageBitmap(), stringResource(R.string.output_image),
+            Modifier.fillMaxWidth().weight(1f).clickable(onClickLabel = stringResource(R.string.open_detail)) { detail = true })
+        else Spacer(Modifier.weight(1f))
+        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().height(4.dp).semanticsLabel(stringResource(R.string.processing)))
+        else Spacer(Modifier.height(4.dp))
+    }
+}
+
+@Composable private fun ConversionControls(model: EditorModel, photo: SourcePhoto, result: ResultPhoto?, modifier: Modifier,
+                                          pick: () -> Unit, onTargetValid: (Boolean) -> Unit,
+                                          onLogoLoading: (Boolean) -> Unit, readGps: () -> Unit) {
+    Column(modifier.verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (result != null) ResultStats(result)
+        CompressionControls(model.profile, { model.applyProfile(it) }, profilePicker = {
+            Choice(stringResource(R.string.profile), model.profiles.names(), model.profile.name, { it }) {
+                model.applyProfile(model.profiles.load(it))
+            }
+        }, onValid = onTargetValid)
+        var loadingLogo by remember { mutableStateOf(false) }
+        var stamp by rememberSaveable { mutableStateOf(false) }
+        var export by rememberSaveable { mutableStateOf(false) }
+        OutlinedButton(onClick = { stamp = !stamp }, Modifier.fillMaxWidth(), enabled = !loadingLogo) { Text(stringResource(R.string.stamp_frame)) }
+        if (stamp) StampControls(model, model.profile, { model.applyProfile(it) }) { loadingLogo = it; onLogoLoading(it) }
+        OutlinedButton(onClick = { export = !export }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.export_label)) }
+        if (export) ExportControls(model.profile) { model.applyProfile(it) }
+        val meta = photo.metadata
+        Text(listOf(if (meta.captured == null) "Aufnahmezeit fehlt" else meta.date + " " + meta.time,
+            stringResource(if (meta.gps.isBlank()) R.string.gps_unavailable else R.string.gps_present)).joinToString(" · "))
+        if (photo.canRequestGps) {
+            TextButton(onClick = readGps) { Text(stringResource(R.string.read_photo_gps)) }
+        } else if (meta.gps.isBlank()) {
+            Text(stringResource(R.string.gps_original_hint), style = MaterialTheme.typography.bodySmall)
+        }
+        TextButton(onClick = pick) { Text(stringResource(if (meta.gps.isBlank()) R.string.pick_original else R.string.pick_another)) }
+    }
+}
+
+@Composable private fun ResultStats(result: ResultPhoto) {
+    val bytes = remember(result) { result.file.length() }
+    val change = 100.0 * (1 - bytes.toDouble() / result.originalBytes)
+    Column(Modifier.fillMaxWidth().padding(horizontal = 6.dp)) {
+        Text(shortBytes(result.originalBytes) + " → " + shortBytes(bytes), style = MaterialTheme.typography.titleLarge)
+        Text(String.format(Locale.GERMANY, "%.1f %% %s", kotlin.math.abs(change), if (change < 0) "größer" else "kleiner") +
+            " · ${result.original.width} × ${result.original.height} → ${result.size.width} × ${result.size.height} px")
+        Text("${result.encoder} · Q ${result.quality} · ${number(result.millis)} ms · ${result.attempts}×", style = MaterialTheme.typography.bodySmall)
+        if (!result.targetMet) Text(stringResource(R.string.target_missed), color = MaterialTheme.colorScheme.error)
+        Text("${number(result.originalBytes)} → ${number(bytes)} Byte", style = MaterialTheme.typography.bodySmall)
     }
 }
 

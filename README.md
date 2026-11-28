@@ -2,14 +2,14 @@
 
 # PicZipTo für Android
 
-PicZipTo verkleinert JPG- und HEIC-Fotos für Dokumentation, E-Mail und Messenger. Die Verarbeitung läuft auf dem Gerät. Die App benötigt Android 10 oder neuer.
+PicZipTo verkleinert JPG-, HEIC-, PNG- und WebP-Bilder für Dokumentation, E-Mail und Messenger. Die Verarbeitung läuft auf dem Gerät. Die App benötigt Android 10 oder neuer.
 
 ## Installieren und verwenden
 
 1. Im [aktuellen GitHub-Release](https://github.com/adriantagonist87/PicZipTo/releases/latest) die APK herunterladen und auf Android öffnen. Android fragt bei Bedarf nach der Installationsfreigabe für die verwendete Quelle.
-2. In der Galerie ein Foto über **Teilen → PicZipTo** öffnen oder in der App **Foto auswählen** antippen.
-3. Das zuletzt verwendete Profil wird automatisch angewendet. Die Vorschau zeigt das fertige JPG. Antippen öffnet einen verschiebbaren 100-%-Ausschnitt.
-4. **Speichern** legt eine neue Datei in `Pictures/PicZipTo` an. **Teilen** übergibt das fertige JPG über das Android-Teilen-Menü an eine andere App.
+2. In der Galerie ein oder mehrere Bilder auswählen und **Teilen → PicZipTo** antippen. Bei einer Mehrfachfreigabe mit **Weiter** und **Zurück** zwischen den Bildern wechseln. Ein einzelnes Foto lässt sich auch direkt in der App öffnen.
+3. Profil, Bildkante, Qualität, Encoder und Zielgröße direkt unter der Vorschau ändern. **Vergleichen** zeigt links das Original und rechts das neu berechnete JPG. In einer der beiden Hälften mit zwei Fingern zoomen oder mit einem Finger verschieben. **1:1 JPG** zeigt einen Ausgabepixel pro Bildschirmpixel. Die zusätzliche Stempelleiste ist in der **JPG-Vorschau** sichtbar.
+4. **Speichern** legt für das aktuelle Bild eine neue Datei in `Pictures/PicZipTo` an. **Teilen** übergibt das fertige JPG über das Android-Teilen-Menü an eine andere App.
 
 ## Profile und Bildausgabe
 
@@ -20,11 +20,11 @@ PicZipTo verkleinert JPG- und HEIC-Fotos für Dokumentation, E-Mail und Messenge
 | Maximale Kompression | 2048 px | Jpegli auf ARM64 | 78 |
 | Benutzerdefiniert | 2560 px | Android-JPEG | 88 |
 
-Unter **Einstellungen** lassen sich Profile anpassen, duplizieren und zurücksetzen. Eigene Profile können umbenannt werden. **Übernehmen** speichert die Einstellungen. Die gewählte Bildkante begrenzt das Foto, eine Beschriftungsleiste kommt zur Höhe hinzu. Kleine Fotos behalten ihre Auflösung.
+Änderungen direkt in der Umwandlung wirken sofort und werden im aktiven Profil gespeichert. Unter **Einstellungen** lassen sich Profile außerdem duplizieren und zurücksetzen. Eigene Profile können umbenannt werden. **Übernehmen** speichert die Einstellungen. Die gewählte Bildkante begrenzt das Foto, eine Beschriftungsleiste kommt zur Höhe hinzu. Kleine Fotos behalten ihre Auflösung.
 
 Im manuellen Modus genügt ein Encode. Im Zielgrößenmodus sind 1 KB bis 100 MB zulässig, dezimal gerechnet. Die App misst bis zu acht JPEG-Kandidaten und wählt die höchste passende getestete Qualität. Die Mindestqualität und Auflösung bleiben wirksam. Ein unerreichbares Ziel wird mit der tatsächlichen Ergebnisgröße angezeigt. Auf Geräten ohne Jpegli übernimmt Android-JPEG. Die Ergebnisansicht nennt den verwendeten Encoder.
 
-**Stempel** können Aufnahmedatum, Uhrzeit, GPS, Dateinamen, Kameradaten, Freitext und ein eigenes transparentes PNG enthalten. Zur Auswahl stehen vier Ecken oder eine zusätzliche Beschriftungsleiste. Fehlende Metadaten werden ausgelassen. GPS ist ab Werk ausgeschaltet. Sichtbar eingebrannte Koordinaten bleiben in den Bildpixeln. Eingabe-EXIF wird beim Export verworfen. Der Export verwendet SDR/sRGB. HEIC-Unterstützung hängt vom Systemdecoder ab.
+**Stempel** können Aufnahmedatum, Uhrzeit, GPS, Dateinamen, Kameradaten, Freitext und ein eigenes transparentes PNG enthalten. Zur Auswahl stehen vier Ecken oder eine zusätzliche Beschriftungsleiste mit weißer Schrift auf Schwarz. Die alternative helle Darstellung kann im Profil gewählt werden. Fehlende Metadaten werden ausgelassen. GPS ist ab Werk ausgeschaltet. Sichtbar eingebrannte Koordinaten bleiben in den Bildpixeln. Eingabe-EXIF wird beim Export verworfen. Der Export verwendet SDR/sRGB. HEIC-Unterstützung hängt vom Systemdecoder ab.
 
 ### Wenn GPS in der Freigabe fehlt
 

@@ -18,7 +18,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         if (savedInstanceState == null) receive(intent)
         setContent { Workspace(model) {
-            model.result?.let { result ->
+            model.result?.takeUnless { model.busy }?.let { result ->
                 try {
                     startActivity(Intent.createChooser(shareJpeg(this, result.file), null))
                     model.keepShared(result.file)
@@ -34,12 +34,27 @@ class MainActivity : ComponentActivity() {
         receive(intent)
     }
     private fun receive(intent: Intent) {
-        if (intent.action == Intent.ACTION_SEND) {
-            val uri = try {
-                IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
-                    ?: intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
-            } catch (_: android.os.BadParcelableException) { null }
-            model.open(uri)
+        if (intent.action == Intent.ACTION_SEND || intent.action == Intent.ACTION_SEND_MULTIPLE) {
+            model.openShared(sharedImages(intent))
         }
     }
+}
+
+internal fun sharedImages(intent: Intent): List<Uri> {
+    val streams = linkedSetOf<Uri>()
+    try {
+        if (intent.action == Intent.ACTION_SEND_MULTIPLE) {
+            IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+                ?.filterIsInstance<Uri>()?.let(streams::addAll)
+        } else {
+            IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)?.let(streams::add)
+        }
+        intent.clipData?.let { clip ->
+            for (i in 0 until clip.itemCount) clip.getItemAt(i).uri?.let(streams::add)
+        }
+        if (streams.isEmpty()) intent.data?.let(streams::add)
+    } catch (_: android.os.BadParcelableException) {
+        return emptyList()
+    }
+    return streams.filter { it.scheme == "content" && !it.authority.isNullOrBlank() }
 }

@@ -17,7 +17,11 @@ parser.add_argument("--probe-package", default="dev.piczipto.android.debug.test"
 parser.add_argument("--photo-gps", choices=["allow", "deny", "granted"], help="Check a geotagged synthetic JPEG shared from MediaStore")
 parser.add_argument("--restore", action="store_true", help="Reopen the task after Android kills the background process")
 parser.add_argument("--rotate", action="store_true", help="Check result across landscape rotation")
+parser.add_argument("--compare", action="store_true", help="Exercise the synchronized comparison and inline compression settings")
+parser.add_argument("--multi", action="store_true", help="Share two images through the test APK and Android chooser")
 args = parser.parse_args()
+if args.multi and not args.probe:
+    parser.error("--multi requires --probe")
 base = [args.adb, "-s", args.serial]
 package = "dev.piczipto.android"
 
@@ -55,7 +59,20 @@ def tap(node):
     x, y, x2, y2 = map(int, re.findall(r"\d+", node["bounds"]))
     shell("input", "tap", str((x+x2)//2), str((y+y2)//2))
 
+def find_control(matches, down=True):
+    for _ in range(10):
+        try:
+            return wait_node(matches, 1)
+        except RuntimeError:
+            scroll = wait_node(lambda n: n["scrollable"] == "true")
+            x, y, x2, y2 = map(int, re.findall(r"\d+", scroll["bounds"]))
+            near, far = y + (y2-y)//5, y2 - (y2-y)//5
+            start, end = (far, near) if down else (near, far)
+            shell("input", "swipe", str((x+x2)//2), str(start), str((x+x2)//2), str(end), "280")
+    raise RuntimeError("Control not found after scrolling")
+
 filename = "PZT-" + str(time.time_ns())[-10:] + args.fixture.suffix
+second_name = "PZT-QA-second-" + Path(filename).stem + ".jpg"
 mime = "image/heic" if args.fixture.suffix == ".heic" else "image/jpeg"
 collection = "content://media/external/images/media"
 shell("content", "insert", "--uri", collection, "--bind", "_display_name:s:"+filename,
@@ -64,6 +81,10 @@ row = shell("content", "query", "--uri", collection, "--projection", "_id", "--w
 uri = collection + "/" + re.search(r"_id=(\d+)", row).group(1)
 source = args.fixture.read_bytes()
 adb("shell", "content", "write", "--uri", uri, data=source)
+if args.photo_gps:
+    # Finish indexing the synthetic row before testing MediaStore's redacted view.
+    shell("content", "call", "--uri", "content://media", "--method", "scan_file",
+          "--arg", "/storage/emulated/0/Pictures/" + filename)
 picker_file = "/sdcard/Download/" + filename
 if args.probe:
     adb("push", str(args.fixture), picker_file)
@@ -102,26 +123,60 @@ try:
         tap(wait_node(lambda n: n["text"] == "Downloads"))
         tap(wait_node(lambda n: n["text"] == filename or filename in n["content-desc"]))
         label("JPG-Vorschau")
+        extra = ["--es", "qaSecondFilename", second_name] if args.multi else []
         shell("am", "start", "-n", args.probe_package+"/dev.piczipto.qa.ShareProbe", "-a", "dev.piczipto.qa.SEND",
-              "-t", mime, "--eu", "android.intent.extra.STREAM", uri, "--grant-read-uri-permission", "-d", uri)
+              "-t", "image/*" if args.multi else mime, "--eu", "android.intent.extra.STREAM", uri,
+              "--grant-read-uri-permission", "-d", uri, *extra)
         tap(chooser_target("PicZipTo"))
     else:
         shell("input", "keyevent", "KEYCODE_BACK")
         shell("am", "start", "-n", package+"/.MainActivity", "-a", "android.intent.action.SEND",
               "-t", mime, "--eu", "android.intent.extra.STREAM", uri, "--grant-read-uri-permission", "-d", uri)
     label("JPG-Vorschau")
+    if args.multi:
+        label("Bild 1 von 2")
+        tap(label("Weiter"))
+        label("Bild 2 von 2")
+        label("Fertiges JPG")
+        tap(label("Zurück"))
+        label("Bild 1 von 2")
+    label("Fertiges JPG")
+    if args.compare:
+        tap(label("Vergleichen"))
+        label("Original")
+        label("1:1 JPG")
+        tap(label("Vergrößern"))
+        label("2,0×")
+        # The images expose their labels as descriptions, independently of the headers.
+        pane = wait_node(lambda n: n["content-desc"] == "JPG")
+        x, y, x2, y2 = map(int, re.findall(r"\d+", pane["bounds"]))
+        shell("input", "swipe", str((x+x2)//2), str((y+y2)//2), str(x+10), str(y+10), "280")
+        tap(find_control(lambda n: "▾" in n["text"] and (" px" in n["text"] or "Originalgröße" in n["text"])))
+        tap(label("1280 px"))
+        find_control(lambda n: "→ 1280 ×" in n["text"], down=False)
+        label("2,0×")
+        previous = find_control(lambda n: " · Q " in n["text"] and " ms" in n["text"], down=False)["text"]
+        previous_quality = int(re.search(r" · Q (\d+)", previous)[1])
+        slider = find_control(lambda n: n["content-desc"] in ("JPEG-Qualität", "Jpegli-Qualität"))
+        x, y, x2, y2 = map(int, re.findall(r"\d+", slider["bounds"]))
+        fraction = .18 if previous_quality > 65 else .82
+        shell("input", "tap", str(int(x + (x2-x)*fraction)), str((y+y2)//2))
+        find_control(lambda n: " · Q " in n["text"] and f" · Q {previous_quality} · " not in n["text"], down=False)
+        label("2,0×")
+        tap(label("1:1 JPG"))
+        wait_node(lambda n: n["content-desc"] == "Original")
     if args.photo_gps:
         present = lambda n: "GPS vorhanden" in n["text"]
         if args.photo_gps != "granted":
-            wait_node(lambda n: "GPS in dieser Freigabe" in n["text"])
-            tap(label("Foto-GPS freigeben"))
+            find_control(lambda n: "GPS in dieser Freigabe" in n["text"])
+            tap(find_control(lambda n: n["text"] == "Foto-GPS freigeben"))
             if args.photo_gps == "allow":
                 tap(wait_node(lambda n: n["resource-id"].split("/")[-1] in ("permission_allow_all_button", "permission_allow_button")))
             else:
                 tap(wait_node(lambda n: n["resource-id"].split("/")[-1] in ("permission_deny_button", "permission_deny_and_dont_ask_again_button")))
                 wait_node(lambda n: "Fotobearbeitung ist weiter möglich" in n["text"])
         if args.photo_gps != "deny":
-            wait_node(present)
+            find_control(present)
     if args.restore:
         shell("input", "keyevent", "KEYCODE_HOME")
         time.sleep(.7)
@@ -166,11 +221,14 @@ try:
         tap(chooser_target("PicZipTo QA"))
         label("QA " + hashlib.sha256(output).hexdigest())
     assert hashlib.sha256(adb("exec-out", "content", "read", "--uri", uri)).digest() == hashlib.sha256(source).digest()
-    print(args.serial, mime, "picker, ACTION_SEND, preview, MediaStore, Sharesheet and original SHA-256 passed;", len(output), "output bytes")
+    action = "ACTION_SEND_MULTIPLE" if args.multi else "ACTION_SEND"
+    print(args.serial, mime, action, "picker, preview, MediaStore, Sharesheet and original SHA-256 passed;", len(output), "output bytes")
     shell("input", "keyevent", "KEYCODE_BACK")
     # Only remove the synthetic rows created by this test.
     shell("content", "delete", "--uri", saved)
 finally:
     shell("content", "delete", "--uri", uri)
+    if args.multi:
+        shell("content", "delete", "--uri", collection, "--where", "\"_display_name='" + second_name + "'\"")
     if args.probe:
         shell("rm", picker_file)

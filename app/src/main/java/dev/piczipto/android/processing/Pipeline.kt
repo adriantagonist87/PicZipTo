@@ -13,7 +13,7 @@ import kotlinx.coroutines.ensureActive
 import java.io.File
 
 data class ResultPhoto(val file: File, val preview: Bitmap, val original: Dimensions, val size: Dimensions,
-                       val originalBytes: Long, val millis: Long, val encoder: String, val quality: Int,
+                       val photoSize: Dimensions, val originalBytes: Long, val millis: Long, val encoder: String, val quality: Int,
                        val targetMet: Boolean = true, val attempts: Int = 1)
 
 fun memoryCheck(width: Int, height: Int) {
@@ -47,7 +47,8 @@ suspend fun process(context: Context, source: SourcePhoto, profile: Profile): Re
             decoder.setTargetSize(fit.width, fit.height)
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
         }
-        return ResultPhoto(file, preview, rendered.original, size, source.file.length(), SystemClock.elapsedRealtime() - start,
+        currentCoroutineContext().ensureActive()
+        return ResultPhoto(file, preview, rendered.original, size, rendered.original.fit(profile.edge), source.file.length(), SystemClock.elapsedRealtime() - start,
             if (profile.native && encoder === AndroidJpeg) "Android-JPEG (Fallback)" else encoder.label,
             choice.quality, choice.targetMet, choice.attempts)
     } catch (error: Throwable) {

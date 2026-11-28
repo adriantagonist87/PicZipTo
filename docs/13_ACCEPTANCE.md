@@ -75,3 +75,11 @@ Ein synthetisches JPG mit GPS über eine fremde MediaStore-URI öffnen, die Aufn
 ### WLAN-Verteilung
 
 Auf einem physischen Galaxy S24 Ultra bestätigte Android für `dev.piczipto.android` die Version 1.0.1 mit Versionscode 2. Der macOS-Hintergrunddienst bestätigte die Übereinstimmung der installierten APK mit der SHA-256-Prüfsumme des stabilen GitHub-Releases. Der Installationspfad für eine neuere Version wurde mit simuliertem Gerät geprüft. Der erste Versionswechsel auf dem Telefon steht beim nächsten stabilen Release an.
+
+### Version 1.1.0
+
+- Android 14 und 17 auf ARM64. Je neun Instrumentierungstests bestanden, darunter EXIF-orientierte Vergleichsausschnitte, die Pixel der weißen Schrift und des schwarzen Rahmens, transparente PNG-/WebP-Eingaben sowie Reihenfolge und Deduplizierung geteilter URIs.
+- Android 14. Über das System-Teilen-Menü ein HEIC und ein JPG aus einer anderen App an die signierte Release-App übergeben. Beide Bilder geöffnet und zwischen ihnen gewechselt. Vergleich, Zoom, Verschieben, Größenänderung, Drehen, Speichern und JPG-Weitergabe an einen Empfänger mit eigener UID geprüft.
+- Android 17. Einzelnes JPG in der Release-App geöffnet. Bei aktivem Vergleich und beibehaltenem Zoom von 2560 auf 1280 Pixel umgestellt. Der direkt bediente Qualitätsregler änderte die gemessene Dateigröße. Prozesswiederherstellung, Speichern, Sharesheet und Prüfsumme des Originals geprüft.
+
+Die Bedienläufe sind mit `tools/emulator_smoke.py` wiederholbar. Für den Mehrfachtest `--probe --multi --compare --rotate` mit `label.heic` verwenden, für den Einzeltest `--compare` mit `label.jpg`.

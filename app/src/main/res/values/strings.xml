@@ -45,7 +45,7 @@
     <string name="drag_detail">Zum Verschieben über das Bild streichen.</string>
     <string name="close">Schließen</string>
     <string name="prepare_photo">Foto vorbereiten</string>
-    <string name="home_help">Ein JPG oder HEIC auswählen oder in der Galerie über „Teilen“ an PicZipTo senden.</string>
+    <string name="home_help">Ein Foto auswählen oder Bilder in der Galerie über „Teilen“ an PicZipTo senden.</string>
     <string name="processing">Foto wird verarbeitet …</string>
     <string name="preview">JPG-Vorschau</string>
     <string name="target_missed">Zielgröße mit der gewählten Mindestqualität nicht erreichbar.</string>
@@ -61,8 +61,8 @@
     <string name="original_size">Originalgröße</string>
     <string name="target_size">Ziel-Dateigröße</string>
     <string name="manual_quality">Manuelle Qualität</string>
-    <string name="light_stamp">Dunkle Schrift auf Weiß</string>
-    <string name="dark_stamp">Weiße Schrift auf Dunkelgrün</string>
+    <string name="light_stamp">Schwarze Schrift auf Weiß</string>
+    <string name="dark_stamp">Weiße Schrift auf Schwarz</string>
     <string name="stamp_preview">Stempelvorschau</string>
     <string name="detail_image">JPG-Ausschnitt</string>
     <string name="output_image">Fertiges JPG</string>
@@ -72,4 +72,14 @@
     <string name="output_destination">Speicherort: Pictures/PicZipTo. Jedes JPG erhält einen eindeutigen Namen.</string>
     <string name="detail_loading">Bildausschnitt wird geladen …</string>
     <string name="detail_unavailable">Das temporäre JPG ist nicht mehr verfügbar. Bitte das Foto erneut verarbeiten.</string>
+    <string name="compare">Vergleichen</string>
+    <string name="original">Original</string>
+    <string name="jpeg">JPG</string>
+    <string name="zoom_in">Vergrößern</string>
+    <string name="zoom_out">Verkleinern</string>
+    <string name="actual_pixels">1:1 JPG</string>
+    <string name="queue_position">Bild %1$d von %2$d</string>
+    <string name="previous">Zurück</string>
+    <string name="next_image">Weiter</string>
+    <string name="comparison_error">Dieser Ausschnitt konnte nicht geladen werden.</string>
 </resources>

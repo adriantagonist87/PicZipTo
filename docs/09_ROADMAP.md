@@ -79,7 +79,7 @@ Gate: Prüfliste `docs/13_ACCEPTANCE.md` für die gewählte Version erfüllt ode
 
 ## Langfristig, außerhalb dieser ersten Übergabe
 
-- Mehrfachbilder via `ACTION_SEND_MULTIPLE`, Batch-Steuerung und Exportliste.
+- Gemeinsamer Batch-Export und Exportliste für mehrere Bilder.
 - Zusätzliche Ausgabeformate und Encoder nach unabhängiger Kompatibilitätsprüfung.
 - Erweiterte Vorlagen und optional nichtgenerative OCR-gestützte Qualitätswarnung.
 - Eigenständige KI-gestützte Desktop-App, **separates Repository und separates Konzept**.
@@ -97,3 +97,7 @@ Editor und HEIC, Jpegli auf ARM64, Zielgrößensuche und Release-Prüfung wurden
 Import geteilter Fotos um den optionalen Originalzugriff für EXIF-GPS erweitert. Der Ablauf für Freigabe und Ablehnung ist im Release-Protokoll beschrieben.
 
 Stabile GitHub-Releases werden auf dem zugeordneten Galaxy S24 per WLAN bereitgestellt. Der Abgleich der vorhandenen Version 1.0.1 ist in der [Abnahme](13_ACCEPTANCE.md#wlan-verteilung) dokumentiert.
+
+### Version 1.1.0
+
+Android-Bildfreigaben für ein und mehrere Bilder, direkter Zugriff auf Umwandlungsoptionen und synchron gezoomter Original/JPG-Vergleich sind umgesetzt. [Abnahme](13_ACCEPTANCE.md#version-110)

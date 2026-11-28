@@ -3,7 +3,7 @@
 ## Eingabe über Android
 
 - `ACTION_SEND` mit `image/*` via Intent-Filter, `Intent.EXTRA_STREAM` und ggf. `ClipData` lesen.
-- `ACTION_SEND_MULTIPLE` später als gesonderter Arbeitsschritt, Architektur aber vorbereiten.
+- `ACTION_SEND_MULTIPLE` mit `image/*` annehmen. Bild-URIs aus `EXTRA_STREAM` und `ClipData` in Reihenfolge zusammenführen und doppelte Einträge auslassen. Das jeweils gewählte Bild laden und exportieren.
 - `content://`-URIs via `ContentResolver.openInputStream` oder `openFileDescriptor` lesen; **niemals** ein lokales Dateisystem aus URI-String ableiten.
 - MIME über `ContentResolver.getType` und/oder Inhaltsprüfung bestimmen, nicht ausschließlich anhand Dateiendung.
 - Von einer fremden App übergebene URI-Rechte sind häufig temporär. Falls der Verarbeitungsauftrag längere Zeit benötigt, rechtzeitig kontrolliert in den eigenen Cache kopieren oder persistente Rechte nur bei dafür berechtigten Picker-URIs einholen.
