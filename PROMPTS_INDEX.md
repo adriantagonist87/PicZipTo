@@ -22,4 +22,4 @@ Der Standardworkflow darf auch nach der Jpegli-Integration schnell bleiben. Der 
 
 ## Datensicherheit
 
-Keine eigenen Markenbilder erzeugen, die zwei gelieferten PNGs nie verändern. Keine Originalfotos überschreiben, keine privaten Baustellenaufnahmen in Git einchecken. Das GitHub-Repository bleibt privat.
+Keine eigenen Markenbilder erzeugen, die zwei gelieferten PNGs nie verändern. Keine Originalfotos überschreiben, keine privaten Baustellenaufnahmen in Git einchecken. Die aktuelle Repository-Freigabe steht in der [Projekt-Governance](docs/11_PROJECT_GOVERNANCE.md).

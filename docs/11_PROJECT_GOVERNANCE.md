@@ -2,11 +2,10 @@
 
 ## Repository
 
-- Das Projekt verwendet das private Repository `adriantagonist87/PicZipTo`.
+- Das Projekt verwendet das öffentliche Repository `adriantagonist87/PicZipTo`.
 - Ein Repository für die native Android-App. Die geplante Desktop-App erhält später ein eigenes Repository.
 - Branch `main`, kleine Feature-Branches für größere Änderungen, Änderungen nachvollziehbar committen.
-- Wenn ein privates Repository bereits existiert, es verwenden, kein zweites automatisch erstellen.
-- Ein neues GitHub-Remote nur mit ausdrücklicher Nutzerfreigabe anlegen oder verbinden; niemals öffentlich machen.
+- Für PicZipTo das vorhandene Repository verwenden. Ein neues GitHub-Remote oder eine Änderung der Sichtbarkeit erfordert einen eigenen Auftrag.
 - Die dauerhafte Freigabe umfasst Commits, Pushes, Tags und stabile signierte APK-Releases für beauftragte Änderungen an PicZipTo. Google Play erfordert eine separate Freigabe.
 
 ## Stabile Releases auf dem Galaxy S24

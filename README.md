@@ -4,6 +4,8 @@
 
 PicZipTo verkleinert und beschriftet Fotos für Dokumentation, E-Mail und Messenger. Es öffnet JPG, unterstütztes HEIC/HEIF, PNG, WebP und JPEG XL und exportiert als JPG oder JPEG XL. Die Verarbeitung läuft auf dem Gerät. Die App benötigt Android 10 oder neuer.
 
+[Stabile APK herunterladen](https://github.com/adriantagonist87/PicZipTo/releases/latest) · [Einstellungen](#einstellungen) · [Bildvergleich](#original-und-export-vergleichen) · [Wasserzeichen und Balken](#wasserzeichen-und-balken)
+
 ## Installieren und verwenden
 
 1. Im [aktuellen GitHub-Release](https://github.com/adriantagonist87/PicZipTo/releases/latest) die APK herunterladen und auf Android öffnen. Android fragt bei Bedarf nach der Installationsfreigabe für die verwendete Quelle.
@@ -13,7 +15,19 @@ PicZipTo verkleinert und beschriftet Fotos für Dokumentation, E-Mail und Messen
 
 **Automatisch weiterteilen** ist unter **Einstellungen → Export** zuschaltbar. Mit **Übernehmen** gilt die Option für alle Profile. Bei der nächsten Bildfreigabe aus der Galerie zeigt PicZipTo sofort den Fortschritt. Sobald alle Bilder mit dem aktiven Profil fertig sind, öffnet sich die Android-App-Auswahl. **Foto auswählen** auf dem Startbildschirm führt weiterhin in den Editor.
 
-Die Einstellungen sind in **Bild**, **Stempel**, **Layout** und **Export** gegliedert. Profilaktionen wie Duplizieren oder Umbenennen stehen im Menü neben dem Profilnamen.
+## Einstellungen
+
+Öffne **Einstellungen** und wähle oben das Profil, das du bearbeiten möchtest. Über **⋮ → Duplizieren** kannst du ein eigenes Profil für einen Einsatz anlegen, etwa „Baudoku“. Wechsle zwischen den vier Reitern und tippe zum Speichern auf **Übernehmen**.
+
+| Bild | Stempel |
+| --- | --- |
+| ![Reiter Bild mit JPEG XL, maximaler Bildkante, Qualität, Schärfung und Kodieraufwand](docs/anleitung/einstellungen-bild.png) | ![Reiter Stempel mit Platzierung, Aufnahmedatum, Uhrzeit, eigenem Text und PNG-Logo](docs/anleitung/einstellungen-stempel.png) |
+| Wähle Dateiformat, maximale Bildkante und Qualität. Für ein Größenlimit wechsle unter **Verfahren** auf **Ziel-Dateigröße**. | Lege über **Platzierung** fest, wo die Beschriftung erscheint. **Eigener Text** enthält deinen Wortlaut. Über **PNG-Logo auswählen** fügst du ein transparentes Logo hinzu. |
+
+| Layout | Export |
+| --- | --- |
+| ![Reiter Layout mit Ausrichtung, Logobreite, Farben, Schriftgröße, Innenabstand und Deckkraft](docs/anleitung/einstellungen-layout.png) | ![Reiter Export mit automatischem Weiterteilen, EXIF-Übernahme und der Dateinamenvorschau mit Suffix](docs/anleitung/einstellungen-export.png) |
+| Stelle Ecke, Farben, Schriftgröße und Innenabstand ein. Bei einem Stempel auf dem Foto bestimmt **Deckkraft** die Stärke seines Hintergrunds. | **Automatisch weiterteilen** überspringt den Editor bei Galerie-Freigaben. **EXIF mit Aufnahmezeit und GPS behalten** steuert die Metadaten in der fertigen Datei. |
 
 Unter **Export** kannst du pro Profil ein **Dateinamen-Präfix** und ein **Dateinamen-Suffix** eintragen. Beide Felder sind optional. Bei leerem Präfix und dem Suffix `_verkleinert` wird aus `IMG_1234.HEIC` der Anhang `IMG_1234_verkleinert.jpg`. Die Namensvorschau zeigt das Ergebnis. Speichern, manuelles Teilen und automatisches Weiterteilen verwenden dieselbe Benennung. Ein bereits gespeichertes Präfix wird beim Update übernommen.
 
@@ -28,7 +42,15 @@ Unter **Einstellungen → Bild → Dateiformat** oder direkt unter der Vorschau 
 
 Für beide Formate stehen Zielgröße, Stempel, EXIF-Übernahme, Vergleich und automatisches Stapelteilen zur Verfügung. Android bietet beim Weiterteilen Apps an, die den jeweiligen Bildtyp annehmen. Die Ziel-App benötigt zum Anzeigen einen passenden Decoder. JPEG XL verarbeitet Einzelbilder.
 
-Unter der Vorschau lassen sich Profil, Bildkante, Qualität, Schärfung, Encoder und Zielgröße ändern. **Vergleichen** zeigt links das Original und rechts das fertige Bild. Beide Ausschnitte lassen sich gemeinsam zoomen und verschieben. **100 %** entspricht einem Bildschirmpixel pro Ausgabepixel. **1.500 %** zeigt denselben Ausschnitt mit fünfzehnfacher Pixelvergrößerung. Tippen auf das Bild öffnet es vor schwarzem Hintergrund im Vollbild. Im Vergleich öffnet die linke Hälfte das Original, die rechte das fertige Bild einschließlich einer etwaigen Beschriftungsleiste. Mit zwei Fingern zoomen, mit einem Finger den Ausschnitt verschieben. Erneutes Antippen oder Android-Zurück schließt das Vollbild.
+## Original und Export vergleichen
+
+Tippe nach der Bildauswahl auf **Vergleichen**. Links siehst du das Original, rechts die dekodierte Ausgabedatei. Im Beispiel lässt sich an den Kanten der Schalung und den Bewehrungsstäben beurteilen, wie sich die gewählte Qualität auf feine Strukturen auswirkt. Bei Qualität 66 sinkt die Dateigröße hier von 243,1 auf 174,8 KB, bei unveränderten 1280 × 721 Pixeln.
+
+<a href="docs/anleitung/vergleich.png"><img src="docs/anleitung/vergleich.png" width="500" alt="Dasselbe Schalungsdetail bei 100 Prozent, links das Original und rechts der JPEG-XL-Export. Darunter stehen Zoomstufen und die gemessene Dateigröße."></a>
+
+- **100 %** zeigt einen Ausgabepixel pro Bildschirmpixel. **1.500 %** vergrößert diese Pixel fünfzehnfach. Beide Hälften verschieben und zoomen gemeinsam.
+- Ändere unter dem Bild zum Beispiel **Qualität**, **Bildkante** oder **Schärfung**. Rechts siehst du das neue Ergebnis. Darunter stehen die tatsächliche Dateigröße und die Pixelmaße.
+- Tippe eine Bildhälfte an, um sie im Vollbild zu öffnen. Mit zwei Fingern zoomst du, mit einem Finger verschiebst du den Ausschnitt. Ein weiterer Tipp schließt das Vollbild. Das funktioniert auch in der normalen Vorschau.
 
 ## Profile und Bildausgabe
 
@@ -45,7 +67,20 @@ Im manuellen Modus genügt ein Encode. Im Zielgrößenmodus sind 1 KB bis 100 MB
 
 **Schärfung** wirkt vor dem Verkleinern und bietet die Stufen Aus, Leicht, Mittel und Stark. Der Filter hebt Kanten und feine Strukturen im Original hervor. Sein Radius richtet sich nach der gewählten Ausgabegröße. „Stark“ zeichnet Kanten kräftiger nach, „Leicht“ hält den Eingriff klein. Die Wirkung lässt sich rechts im Vergleich bei **100 %** am fertigen Bild beurteilen. Anschließend hinzugefügte Stempel und Logos behalten ihre eigene Kantenschärfe. Die Einstellung wird je Profil gespeichert und ist ab Werk ausgeschaltet.
 
-**Stempel** können Aufnahmedatum, Uhrzeit, GPS, Dateinamen, Kameradaten, Freitext und ein eigenes transparentes PNG enthalten. Zur Auswahl stehen vier Ecken oder eine zusätzliche Beschriftungsleiste mit weißer Schrift auf Schwarz. Die alternative helle Darstellung kann im Profil gewählt werden. Fehlende Metadaten werden ausgelassen. Der sichtbare GPS-Stempel ist ab Werk ausgeschaltet. Eingebrannte Koordinaten bleiben in den Bildpixeln. Der Export verwendet SDR/sRGB. HEIC-Unterstützung hängt vom Systemdecoder ab.
+## Wasserzeichen und Balken
+
+Die Beispiele sind fertige JPGs aus PicZipTo. Tippe auf ein Bild, um die Beschriftung in voller Größe anzusehen.
+
+| Wasserzeichen auf dem Foto | Weißer Text im schwarzen Balken |
+| --- | --- |
+| [![Bedienfeld mit gelbem Signet und der Beschriftung „Technik / Bedienfeld“ unten links im Bild](docs/anleitung/wasserzeichen.jpg)](docs/anleitung/wasserzeichen.jpg) | [![Bewehrung einer Betonwand mit zusätzlicher schwarzer Leiste für Signet und „Rohbau / Bewehrung“](docs/anleitung/balken.jpg)](docs/anleitung/balken.jpg) |
+| **Stempel → Platzierung → Auf dem Foto** setzt Logo und Text in eine Bildecke. Im Beispiel bleibt das Bedienfeld frei. Unter **Layout** kannst du die Ecke und die Deckkraft des Hintergrunds ändern. | **Stempel → Platzierung → Leiste unter dem Foto** fügt unten Platz hinzu. So bleibt die Bewehrung bis zum Bildrand sichtbar. Wähle unter **Layout → Farben** die Darstellung **Weiß auf Schwarz** oder **Schwarz auf Weiß**. |
+
+Für beide Varianten gibst du die Beschriftung unter **Stempel → Eigener Text** ein. **PNG-Logo auswählen** ergänzt ein eigenes Signet mit transparentem Hintergrund.
+
+Über **Stempelvorlage** kannst du Inhalte kombinieren, etwa `{datetime}` und `{text}` auf zwei Zeilen. Auch `{filename}`, `{cameraModel}` und `{gps}` stehen zur Verfügung. Für sichtbare Koordinaten aktiviere zusätzlich **GPS im Bild**. Fehlende Werte lässt PicZipTo aus. Ein sichtbarer GPS-Stempel bleibt Teil des Bildes, auch wenn du die EXIF-Übernahme ausschaltest.
+
+### EXIF beim Export
 
 **Aufnahmeort und Aufnahmedaten** bleiben beim Speichern und Weiterteilen standardmäßig als EXIF in beiden Ausgabeformaten erhalten. Das gilt auch für bestehende Profile und jeden Anhang im Automatikmodus. Neben Datum und Uhrzeit übernimmt PicZipTo vorhandene GPS- und Kameradaten wie Modell, ISO, Blende, Belichtungszeit und Brennweite. Unter **Einstellungen → Export** lässt sich die Übernahme pro Profil ausschalten. Die sichtbare Beschriftung wird separat eingestellt. Falls die Galerie den Standort beim Teilen entfernt, kann die Originaldatei über „Originaldatei auswählen“ geöffnet werden.
 

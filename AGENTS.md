@@ -35,8 +35,9 @@
 ## Sicherheit, Git und Qualität
 
 - Keine persönlichen GPS-Werte, Bildinhalte oder Dateipfade in Logs, Telemetrie oder Tests einchecken.
+- Für öffentliche App-Screenshots die freigegebenen Motive aus dem lokalen Ordner `screenshot-vorlagen/` verwenden: `Schalung.jpg` für den Bildvergleich, `Bedienfeld.jpg` und `Bewehrung.jpg` für Stempel und Leiste. Quelldateien lokal aufbewahren. Veröffentlichte Beispiele liegen unter `docs/anleitung/`.
 - Keine echten privaten Baustellenfotos committen. Tests nur mit synthetischen oder ausdrücklich freigegebenen Fixtures.
-- Für beauftragte PicZipTo-Entwicklung sind Push, Tags und stabile APK-Releases im privaten Repository `adriantagonist87/PicZipTo` dauerhaft freigegeben. Nach jedem stabilen Release den WLAN-Updater für das hinterlegte Galaxy S24 ausführen. Ablauf siehe [Projekt-Governance](docs/11_PROJECT_GOVERNANCE.md). Das Repository bleibt privat. Eine Play-Veröffentlichung bedarf eines eigenen Auftrags.
+- Für beauftragte PicZipTo-Entwicklung sind Push, Tags und stabile APK-Releases im öffentlichen Repository `adriantagonist87/PicZipTo` dauerhaft freigegeben. Nach jedem stabilen Release den WLAN-Updater für das hinterlegte Galaxy S24 ausführen. Ablauf siehe [Projekt-Governance](docs/11_PROJECT_GOVERNANCE.md). Eine Play-Veröffentlichung bedarf eines eigenen Auftrags.
 - Nur nachvollziehbare Commits, keine eigenmächtigen massiven Versionsupdates oder unnötigen Abhängigkeiten.
 - Pro Meilenstein verfügbaren Build, Tests und Lint ausführen und Ergebnis mit konkreten Befehlen festhalten. Nicht ausgeführte Geräte-/Buildtests als `nicht getestet` ausweisen.
 - Pflege `PROJECT_STATUS.md`, `docs/09_ROADMAP.md`, `docs/13_ACCEPTANCE.md` und die Projektdokumentation bei jeder realisierten Änderung. Verfügbarkeit nie nur aufgrund geplanter Schnittstellen behaupten.

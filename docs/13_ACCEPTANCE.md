@@ -151,3 +151,7 @@ Die Systemprüfung für Version 1.4.0 verwendet das Skript aus diesem Release mi
 - Auf Android 14 wurden drei JPEG-XL-Fotos automatisch geteilt, auf Android 17 zwei JPEG-XL-Fotos manuell. Eine separate Empfänger-App öffnete alle Anhänge. ExifTool bestätigte an den empfangenen Bytes Bildtyp, Aufnahmedaten und die Koordinaten der jeweiligen Quelle.
 
 Build mit `tools/build-formats.sh arm64-v8a` und `./gradlew --offline assembleDebug assembleDebugAndroidTest assembleRelease testDebugUnitTest lintDebug`. Lint meldete keine Fehler. Für die Sharesheet-Prüfung `tools/emulator_smoke.py` mit `label-gps.jpg --format 'JPEG XL' --probe --capture-exif --exiftool /pfad/zu/exiftool` sowie `--multi` oder `--automatic --batch 3` verwenden.
+
+### Öffentliche Anleitung zu Version 1.4.1
+
+Die vier Einstellungsreiter und der Side-by-Side-Vergleich stammen aus der signierten Release-App auf dem ARM64-Emulator mit Android 17. Beim Vergleich der Schalung zeigt die App links das Original und rechts den JPEG-XL-Export bei 100 %. Die beiden JPG-Beispiele wurden über **Speichern** aus PicZipTo exportiert. Das Bedienfeld zeigt ein PNG-Signet mit Text im Foto, die Bewehrung eine zusätzliche schwarze Leiste. [Bebilderte Anleitung](../README.md#einstellungen)

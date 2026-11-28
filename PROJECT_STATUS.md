@@ -1,5 +1,7 @@
 # PicZipTo 1.4.1
 
+Das [GitHub-Repository](https://github.com/adriantagonist87/PicZipTo) ist öffentlich. Die [bebilderte Anleitung](README.md) zeigt die Einstellungen, den Original/Export-Vergleich und die fertigen Wasserzeichen.
+
 | Meilenstein | Ergebnis | Nachweis |
 | --- | --- | --- |
 | M0 · Android und Branding | Natives Projekt mit verifizierten PNG-Mastern, Launcher-Icon, Compose und Material 3 | [Build-Anleitung](README.md) |

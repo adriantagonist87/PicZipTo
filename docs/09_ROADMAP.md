@@ -128,4 +128,6 @@ JPEG XL und AVIF sind in Editor, Profilen und automatischem Stapelversand verfü
 
 ### Version 1.4.1
 
+Die öffentliche [Anleitung](../README.md) führt anhand von Screenshots durch die vier Einstellungsreiter und den Bildvergleich und zeigt fertige Stempelbeispiele.
+
 AVIF und seine nativen Abhängigkeiten wurden entfernt. Bestehende AVIF-Profile werden mit ihren Bild- und Exporteinstellungen auf JPEG XL übernommen. [Abnahme](13_ACCEPTANCE.md#version-141)
