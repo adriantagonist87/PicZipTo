@@ -13,6 +13,7 @@ parser.add_argument("adb")
 parser.add_argument("serial")
 parser.add_argument("fixture", type=Path)
 parser.add_argument("--probe", action="store_true", help="Use the installed androidTest app as sender and recipient")
+parser.add_argument("--capture-exif", action="store_true", help="Verify per-image GPS and capture tags from the recipient UID")
 parser.add_argument("--encoder", choices=["Jpegli", "Fallback"], help="Select the balanced profile and a size target through the UI")
 parser.add_argument("--probe-package", default="dev.piczipto.android.debug.test", help="Application ID of the test-only sharesheet probe")
 parser.add_argument("--photo-gps", choices=["allow", "deny", "granted"], help="Check a geotagged synthetic JPEG shared from MediaStore")
@@ -26,6 +27,8 @@ parser.add_argument("--batch", type=int, choices=range(2, 41), metavar="N", help
 args = parser.parse_args()
 count = args.batch or (2 if args.multi else 1)
 share_label = f"{count} Bilder teilen" if count > 1 else "Teilen"
+if args.capture_exif and (not args.probe or args.fixture.name != "label-gps.jpg"):
+    parser.error("--capture-exif requires --probe and the synthetic label-gps.jpg fixture")
 if args.affixes and (not args.probe or args.encoder or any(not re.fullmatch(r"[A-Za-z0-9_-]{0,48}", s) for s in args.affixes)):
     parser.error("--affixes requires --probe and ASCII fixture affixes")
 if args.automatic and (not args.probe or args.multi or args.compare or args.encoder):
@@ -192,6 +195,8 @@ try:
         tap(wait_node(lambda n: n["text"] == filename or filename in n["content-desc"]))
         label("JPG-Vorschau")
         extra = ["--es", "qaPrefix", second_name, "--ei", "qaCount", str(count)] if count > 1 else []
+        if args.capture_exif:
+            extra += ["--ez", "qaCaptureExif", "true"]
         shell("am", "start", "-n", args.probe_package+"/dev.piczipto.qa.ShareProbe", "-a", "dev.piczipto.qa.SEND",
               "-t", "image/*" if count > 1 else mime, "--eu", "android.intent.extra.STREAM", uri,
               "--grant-read-uri-permission", "-d", uri, *extra)

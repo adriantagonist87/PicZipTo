@@ -10,7 +10,7 @@ data class Profile(
     val light: Boolean = false, val opacity: Int = 80, val padding: Int = 2, val font: Int = 3,
     val outputPrefix: String = "", val outputSuffix: String = "",
     val logoSize: Int = 15, val native: Boolean = false, val targetBytes: Long = 0L, val minimum: Int = 60,
-    val sharpening: Int = 0,
+    val sharpening: Int = 0, val keepExif: Boolean = true,
 ) {
     companion object {
         val edges = listOf(1280, 1600, 2048, 2560, 3840, 0)

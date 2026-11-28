@@ -16,7 +16,7 @@ Eine reproduzierbare Pipeline, die Bildaussage, Orientierung, relevante Farben u
 8. Ausgabefläche bestimmen. Optional zusätzlichen Rahmen, z. B. untere Beschriftungsleiste, anlegen.
 9. Platzhalter aus den bereits eingelesenen Metadaten auflösen. Text, Logo, Stempel und Rahmen in Ausgabeauflösung rendern.
 10. Passenden tatsächlichen Encoder wählen. Standard: System-JPEG, später Jpegli. JPEG-Qualität oder Ziel-Bytes-Modus anwenden.
-11. JPEG-Bytefolge validieren, tatsächliche Größe und Laufzeit messen. Bei Fehler keine defekte Ausgabedatei als Erfolg behandeln.
+11. Bei aktivierter EXIF-Übernahme verfügbare Aufnahme- und GPS-Felder in jeden JPEG-Kandidaten schreiben. Abmessungen und Orientierung auf das gerenderte Bild beziehen. Für die Zielgrößensuche die fertige Datei einschließlich EXIF messen. JPEG-Bytefolge validieren, tatsächliche Größe und Laufzeit messen. Bei Fehler keine defekte Ausgabedatei als Erfolg behandeln.
 12. Temporäres Ergebnis für Preview und Share bereitstellen. Erst beim expliziten `Speichern` im MediaStore ablegen; beim `Teilen` sichere `content://`-URI gewähren.
 
 ## Geometrie

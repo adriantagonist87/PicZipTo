@@ -57,7 +57,7 @@ Unterteilung in logisch benannte Bereiche:
 ### Export
 - JPG-Ausgabe, Ausgabename, Standard-Speicherort `Pictures/PicZipTo`.
 - Gespeicherte Profile auswählen, duplizieren, umbenennen, zurücksetzen.
-- Datenschutzinformation: Sichtbares GPS bleibt im Bild, auch wenn EXIF nicht übernommen wird.
+- Unter Export lässt sich die Übernahme von EXIF-Aufnahmedaten und GPS pro Profil ein- oder ausschalten. Der sichtbare GPS-Stempel wird unter Stempel eingestellt.
 
 ## 4. Zustände und Sonderfälle
 

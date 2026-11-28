@@ -5,6 +5,7 @@ import android.graphics.*
 import android.os.SystemClock
 import dev.piczipto.android.exportphoto.*
 import dev.piczipto.android.importphoto.SourcePhoto
+import dev.piczipto.android.metadata.writeCaptureExif
 import dev.piczipto.android.processing.codec.*
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -29,7 +30,7 @@ suspend fun process(context: Context, source: SourcePhoto, profile: Profile): Re
     val job = currentCoroutineContext()
     val rendered = renderPhoto(context, source, profile, checkActive = job::ensureActive)
     val size = Dimensions(rendered.bitmap.width, rendered.bitmap.height)
-    val encoded = encodeJpeg(context, rendered.bitmap, profile, exportName(source.metadata.filename, profile))
+    val encoded = encodeJpeg(context, rendered.bitmap, profile, exportName(source.metadata.filename, profile), source.metadata.captureExif)
     val file = encoded.file
     try {
         val preview = ImageDecoder.decodeBitmap(ImageDecoder.createSource(file)) { decoder, info, _ ->
@@ -50,12 +51,13 @@ suspend fun process(context: Context, source: SourcePhoto, profile: Profile): Re
 internal suspend fun encodeForShare(context: Context, source: SourcePhoto, profile: Profile, filename: String): File {
     val job = currentCoroutineContext()
     val rendered = renderPhoto(context, source, profile, checkActive = job::ensureActive)
-    return encodeJpeg(context, rendered.bitmap, profile, filename).file
+    return encodeJpeg(context, rendered.bitmap, profile, filename, source.metadata.captureExif).file
 }
 
 private data class Encoded(val file: File, val encoder: String, val choice: QualityResult)
 
-private suspend fun encodeJpeg(context: Context, bitmap: Bitmap, profile: Profile, filename: String): Encoded {
+private suspend fun encodeJpeg(context: Context, bitmap: Bitmap, profile: Profile, filename: String,
+                               captureExif: Map<String, String>): Encoded {
     var output: File? = null
     var scratch: File? = null
     try {
@@ -67,6 +69,7 @@ private suspend fun encodeJpeg(context: Context, bitmap: Bitmap, profile: Profil
         val choice = chooseQuality(profile.quality, profile.minimum, profile.targetBytes, { quality ->
             currentCoroutineContext().ensureActive()
             encoder.encode(bitmap, quality, trial)
+            if (profile.keepExif) writeCaptureExif(trial, captureExif, bitmap.width, bitmap.height)
             currentCoroutineContext().ensureActive()
             trial.length()
         }, { Files.move(trial.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING) })

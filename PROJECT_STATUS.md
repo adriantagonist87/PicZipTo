@@ -1,4 +1,4 @@
-# PicZipTo 1.3.1
+# PicZipTo 1.3.2
 
 | Meilenstein | Ergebnis | Nachweis |
 | --- | --- | --- |
@@ -24,3 +24,5 @@ Version 1.2.1 unterscheidet die drei Schärfungsstufen auch nach der Verkleineru
 Version 1.3.0 ergänzt die automatische Übergabe eingehender Galerieauswahlen, vier kompakte Einstellungsbereiche und eine bildschirmfüllende Ansicht mit Zwei-Finger-Zoom. [Abnahme](docs/13_ACCEPTANCE.md#version-130)
 
 Version 1.3.1 erhält beim Speichern und Weiterteilen den ursprünglichen Bildnamen. Präfix und Suffix sind je Profil frei kombinierbar. [Abnahme](docs/13_ACCEPTANCE.md#version-131)
+
+Version 1.3.2 erhält beim Speichern und Teilen die verfügbaren GPS-, Aufnahmezeit- und Kameradaten jedes Fotos. Die EXIF-Übernahme ist pro Profil abschaltbar. [Abnahme](docs/13_ACCEPTANCE.md#version-132)

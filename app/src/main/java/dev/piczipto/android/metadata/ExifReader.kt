@@ -15,5 +15,6 @@ fun readMetadata(file: File, name: String): PhotoMetadata {
     return PhotoMetadata(name, date, coords?.get(0), coords?.get(1),
         exif.getAttribute(ExifInterface.TAG_MAKE).orEmpty(), exif.getAttribute(ExifInterface.TAG_MODEL).orEmpty(),
         exif.getAttribute(ExifInterface.TAG_OFFSET_TIME_ORIGINAL),
-        exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL))
+        exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL),
+        exif.captureAttributes(coords != null))
 }

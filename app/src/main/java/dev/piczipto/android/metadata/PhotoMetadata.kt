@@ -9,7 +9,7 @@ data class PhotoMetadata(
     val filename: String = "", val captured: LocalDateTime? = null,
     val latitude: Double? = null, val longitude: Double? = null,
     val make: String = "", val model: String = "", val offset: String? = null,
-    val orientation: Int = 1,
+    val orientation: Int = 1, val captureExif: Map<String, String> = emptyMap(),
 ) {
     val date: String get() = captured?.format(DateTimeFormatter.ofPattern("dd.MM.yyyy")) ?: ""
     val time: String get() = captured?.format(DateTimeFormatter.ofPattern("HH:mm")) ?: ""

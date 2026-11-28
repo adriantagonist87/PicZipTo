@@ -124,3 +124,12 @@ Lokaler Build mit `./gradlew --offline assembleDebug assembleDebugAndroidTest as
 - Je 18 Instrumentierungstests bestanden auf beiden ARM64-Emulatoren. Die Tests prüfen auch die Übernahme alter Profilpräfixe, das spätere Leeren des Feldes, zweimaliges Speichern mit gleichem Namen sowie die getrennte Lebensdauer gleichnamiger Exporte. Acht JVM-Tests bestanden, darunter die Namensbildung mit beiden, einzelnen oder leeren Zusätzen, langen Unicode-Namen und der Nummerierung im Stapel.
 
 Geprüft mit `./gradlew --offline assembleDebug assembleDebugAndroidTest assembleRelease testDebugUnitTest lintDebug`. Der Systemtest ist mit `tools/emulator_smoke.py`, `--probe --automatic --batch 7 --affixes '' _verkleinert` und einer synthetischen JPG-Datei wiederholbar. Für den HEIC-Einzeltest `--probe --affixes QA_ _klein` verwenden.
+
+### Version 1.3.2
+
+- Auf Android 14 und 17 las ein unabhängiger EXIF-Reader die in MediaStore gespeicherten JPGs beider Encoder. Koordinaten, Höhe, Aufnahmezeit mit Zeitzone und Millisekunden, Modell, Hersteller, ISO, Blende, Belichtungszeit und Kleinbildbrennweite entsprachen den synthetischen Quellwerten. Auch die von Android für die Galerie indizierte Aufnahmezeit entsprach dem ursprünglichen Zeitpunkt.
+- Die Tests prüfen die aufrechte Orientierung, fertige Maße mit Beschriftungsleiste, fehlende Quellfelder, die abschaltbare Übernahme, bestehende Profile und eine Zielgröße knapp unterhalb der Dateigröße bei Qualität 100.
+- Eine separate Empfänger-App prüfte über das Android-Teilen-Menü jeden Anhang auf die Koordinaten der jeweiligen Quelle. Sie prüfte auch unterschiedliche Aufnahmezeiten und Kameramodelle im selben Stapel. Das erste Testfoto enthielt nur GPS. Der Test deckte manuelles Speichern und Teilen unter Android 17 sowie automatisches Weiterteilen auf Android 14 ab. Beim manuellen Speichern war die Datei bytegleich mit dem ersten Anhang.
+- Acht JVM-Tests, je 19 Instrumentierungstests und der Release-Build bestanden. Lint meldete keine Fehler. Signatur und 16-KiB-Ausrichtung der APK wurden geprüft.
+
+Build und Tests liefen mit `./gradlew --offline assembleDebug assembleDebugAndroidTest assembleRelease testDebugUnitTest lintDebug`. Für den Systemtest die Berechtigung für Foto-GPS im Testgerät gewähren und `tools/emulator_smoke.py` mit `label-gps.jpg --probe --capture-exif --multi` oder `label-gps.jpg --probe --capture-exif --automatic --batch 7` ausführen.

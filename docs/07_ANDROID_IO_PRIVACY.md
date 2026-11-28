@@ -32,7 +32,8 @@
 - `Intent.createChooser` bzw. Android Sharesheet, keine eigenen inoffiziellen E-Mail-/Messenger-Schnittstellen.
 - Der Anzeigename besteht aus optionalem Präfix, Basisnamen der Quelle, optionalem Suffix und `.jpg`. Abgeleitet wird er aus `OpenableColumns.DISPLAY_NAME`. Ohne gelieferten Namen verwendet PicZipTo `Foto`. Bei gleichen Namen innerhalb eines Stapels steht eine laufende Nummer in Klammern vor dem Suffix. MediaStore löst Kollisionen beim erneuten Speichern auf.
 - Die finale JPEG-Datei muss zu der beworbenen MIME-Angabe passen.
-- Ohne explizite spätere Option standardmäßig keine EXIF-Rückschreibung in Exportbilder. Sichtbarer Stempel bleibt selbstverständlich enthalten.
+- Die Profiloption „EXIF mit Aufnahmezeit und GPS behalten“ ist für neue und bestehende Profile standardmäßig aktiv. Die gespeicherte und die geteilte JPG-Datei enthalten die verfügbaren Aufnahmezeit-, Positions- und Kamerafelder der jeweiligen Quelle. Abschalten entfernt diese Metadaten aus dem Export. Der sichtbare Stempel hat eigene Einstellungen.
+- Der Export schreibt die fertigen Abmessungen einschließlich Leiste und die aufrechte Orientierung. Das eingebettete Originalvorschaubild, herstellerspezifische MakerNotes und Seriennummern werden ausgelassen.
 
 ## Sicherheits- und Datenschutzregeln
 

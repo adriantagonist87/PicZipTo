@@ -13,7 +13,7 @@ Diese Links sind Entwicklungsreferenzen, keine festen Versionszusagen. Codex mus
 - Android intent API: https://developer.android.com/reference/android/content/Intent
 - ImageDecoder: https://developer.android.com/reference/android/graphics/ImageDecoder
 - Efficient Bitmap loading: https://developer.android.com/topic/performance/graphics/load-bitmap
-- AndroidX ExifInterface: https://developer.android.com/jetpack/androidx/releases/exifinterface
+- AndroidX ExifInterface 1.4.2 liest die Aufnahmefelder und schreibt rationale Kamerawerte wie die Belichtungszeit in das Ausgabe-JPG. [AndroidX-Versionshinweise](https://developer.android.com/jetpack/androidx/releases/exifinterface)
 - Photo Picker: https://developer.android.com/training/data-storage/shared/photopicker
 - MediaStore: https://developer.android.com/training/data-storage/shared/media
 - Ultra HDR: https://developer.android.com/media/platform/hdr-image-format

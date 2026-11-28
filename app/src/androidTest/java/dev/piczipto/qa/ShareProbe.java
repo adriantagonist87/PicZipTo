@@ -10,8 +10,10 @@ import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Color;
+import android.media.ExifInterface;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.ParcelFileDescriptor;
 import android.provider.MediaStore;
 import android.provider.OpenableColumns;
 import android.database.Cursor;
@@ -55,6 +57,8 @@ public class ShareProbe extends Activity {
 
     private void sendFixture() throws Exception {
         int count = getIntent().getIntExtra("qaCount", 1);
+        boolean captureExif = getIntent().getBooleanExtra("qaCaptureExif", false);
+        getPreferences(MODE_PRIVATE).edit().putBoolean("captureExif", captureExif).apply();
         ArrayList<Uri> streams = new ArrayList<>();
         Uri first = getIntent().getParcelableExtra(Intent.EXTRA_STREAM);
         streams.add(first);
@@ -63,6 +67,7 @@ public class ShareProbe extends Activity {
             values.put("_display_name", getIntent().getStringExtra("qaPrefix") + "-" + i + ".jpg");
             values.put("mime_type", "image/jpeg");
             values.put("relative_path", "Pictures/PicZipTo-QA");
+            if (captureExif) values.put(MediaStore.Images.Media.IS_PENDING, 1);
             Uri uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
             Bitmap sample = Bitmap.createBitmap(4000, 3000, Bitmap.Config.ARGB_8888);
             sample.eraseColor(fixtureColor(i));
@@ -77,6 +82,21 @@ public class ShareProbe extends Activity {
             try (OutputStream out = getContentResolver().openOutputStream(uri)) {
                 if (!sample.compress(Bitmap.CompressFormat.JPEG, 96, out)) throw new IllegalStateException();
             } finally { sample.recycle(); }
+            if (captureExif) {
+                try (ParcelFileDescriptor fd = getContentResolver().openFileDescriptor(uri, "rw")) {
+                    ExifInterface exif = new ExifInterface(fd.getFileDescriptor());
+                    exif.setAttribute(ExifInterface.TAG_DATETIME_ORIGINAL, fixtureTime(i));
+                    exif.setAttribute(ExifInterface.TAG_MODEL, "QA-" + i);
+                    exif.setAttribute(ExifInterface.TAG_GPS_LATITUDE_REF, "S");
+                    exif.setAttribute(ExifInterface.TAG_GPS_LATITUDE, "1/1," + i + "/1,0/1");
+                    exif.setAttribute(ExifInterface.TAG_GPS_LONGITUDE_REF, "E");
+                    exif.setAttribute(ExifInterface.TAG_GPS_LONGITUDE, "2/1,0/1,0/1");
+                    exif.saveAttributes();
+                }
+                ContentValues ready = new ContentValues();
+                ready.put(MediaStore.Images.Media.IS_PENDING, 0);
+                getContentResolver().update(uri, ready, null, null);
+            }
             streams.add(uri);
         }
         Intent send = new Intent(count > 1 ? Intent.ACTION_SEND_MULTIPLE : Intent.ACTION_SEND)
@@ -96,6 +116,26 @@ public class ShareProbe extends Activity {
         return Color.rgb(48 + index % 5 * 32, 48 + index / 5 % 8 * 20, 140);
     }
 
+    private static String fixtureTime(int index) {
+        return String.format(Locale.ROOT, "2001:02:03 04:05:%02d", index);
+    }
+
+    private void checkCaptureExif(Uri uri, int index) throws Exception {
+        try (InputStream stream = getContentResolver().openInputStream(uri)) {
+            ExifInterface exif = new ExifInterface(stream);
+            float[] coords = new float[2];
+            double latitude = index == 0 ? 1.2 : -(1 + index / 60.0);
+            double longitude = index == 0 ? -2.5 : 2.0;
+            if (!exif.getLatLong(coords) || Math.abs(coords[0] - latitude) > 0.00001
+                    || Math.abs(coords[1] - longitude) > 0.00001) throw new IllegalStateException("GPS " + index);
+            String timestamp = exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL);
+            if (index == 0 ? timestamp != null : !fixtureTime(index).equals(timestamp)
+                    || !("QA-" + index).equals(exif.getAttribute(ExifInterface.TAG_MODEL))) {
+                throw new IllegalStateException("capture " + index);
+            }
+        }
+    }
+
     private String verifyReceived(List<String> names) throws Exception {
         Intent intent = getIntent();
         boolean multi = Intent.ACTION_SEND_MULTIPLE.equals(intent.getAction());
@@ -107,6 +147,7 @@ public class ShareProbe extends Activity {
         String firstHash = "";
         for (int i = 0; i < uris.size(); i++) {
             Uri uri = uris.get(i);
+            if (getPreferences(MODE_PRIVATE).getBoolean("captureExif", false)) checkCaptureExif(uri, i);
             if (!uri.equals(clip.getItemAt(i).getUri()) || !"dev.piczipto.android.exports".equals(uri.getAuthority()))
                 throw new IllegalStateException("grant");
             try (Cursor row = getContentResolver().query(uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {

@@ -117,3 +117,7 @@ Optionaler automatischer Stapelversand, kompakte Profil- und Exporteinstellungen
 ### Version 1.3.1
 
 Originalbasierter JPG-Dateiname mit optionalem Präfix und Suffix beim Speichern und Teilen. [Abnahme](13_ACCEPTANCE.md#version-131)
+
+### Version 1.3.2
+
+Gespeicherte und geteilte JPGs übernehmen die standardisierten Aufnahme- und Standortdaten der jeweiligen Quelle. Der Profilstandard gilt auch beim Update bestehender Installationen. [Abnahme](13_ACCEPTANCE.md#version-132)

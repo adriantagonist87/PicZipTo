@@ -235,6 +235,7 @@ private val draftSaver = Saver<Profile, String>(save = { it.json().toString() },
 
 @Composable fun ExportControls(draft: Profile, sourceName: String?, change: (Profile) -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Toggle(stringResource(R.string.keep_exif), draft.keepExif) { change(draft.copy(keepExif = it)) }
         TextSetting(stringResource(R.string.output_name), draft.outputPrefix, 48, singleLine = true) { change(draft.copy(outputPrefix = it)) }
         TextSetting(stringResource(R.string.output_suffix), draft.outputSuffix, 48, singleLine = true) { change(draft.copy(outputSuffix = it)) }
         Text(stringResource(R.string.output_example, exportName(sourceName ?: "IMG_1234.jpg", draft)), style = MaterialTheme.typography.bodySmall)
