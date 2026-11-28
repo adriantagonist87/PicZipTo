@@ -4,8 +4,9 @@ import android.content.Context
 import org.json.JSONObject
 
 fun Profile.json() = JSONObject().apply {
+    put("outputPrefix", outputPrefix); put("outputSuffix", outputSuffix)
     put("sharpening", sharpening)
-    put("version", 1); put("name", name); put("outputName", outputName); put("edge", edge); put("quality", quality)
+    put("version", 1); put("name", name); put("edge", edge); put("quality", quality)
     put("date", date); put("time", time); put("gps", gps); put("placement", placement.name); put("corner", corner.name)
     put("text", text); put("template", template); put("logo", logo); put("light", light); put("opacity", opacity)
     put("padding", padding); put("font", font); put("logoSize", logoSize)
@@ -15,7 +16,8 @@ fun Profile.json() = JSONObject().apply {
 fun profileFrom(json: JSONObject, base: Profile): Profile {
     if (json.optInt("version", 1) != 1) return base
     return base.copy(
-        outputName = json.optString("outputName", base.outputName).take(48),
+        outputPrefix = json.optString("outputPrefix", json.optString("outputName", base.outputPrefix)).take(48),
+        outputSuffix = json.optString("outputSuffix", base.outputSuffix).take(48),
         edge = json.optInt("edge", base.edge).takeIf { it in Profile.edges } ?: base.edge,
         sharpening = json.optInt("sharpening", base.sharpening).coerceIn(0, 3),
         quality = json.optInt("quality", base.quality).coerceIn(40, 100),

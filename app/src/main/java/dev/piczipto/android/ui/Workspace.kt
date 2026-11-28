@@ -223,7 +223,7 @@ fun shortBytes(value: Long): String = if (value >= 1_000_000) String.format(Loca
         OutlinedButton(onClick = { stamp = !stamp }, Modifier.fillMaxWidth(), enabled = !loadingLogo) { Text(stringResource(R.string.stamp_frame)) }
         if (stamp) StampControls(model, model.profile, { model.applyProfile(it) }) { loadingLogo = it; onLogoLoading(it) }
         OutlinedButton(onClick = { export = !export }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.export_label)) }
-        if (export) ExportControls(model.profile) { model.applyProfile(it) }
+        if (export) ExportControls(model.profile, photo.metadata.filename) { model.applyProfile(it) }
         val meta = photo.metadata
         Text(listOf(if (meta.captured == null) "Aufnahmezeit fehlt" else meta.date + " " + meta.time,
             stringResource(if (meta.gps.isBlank()) R.string.gps_unavailable else R.string.gps_present)).joinToString(" · "))

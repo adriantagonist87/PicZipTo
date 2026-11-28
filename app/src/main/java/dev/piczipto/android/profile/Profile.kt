@@ -8,7 +8,7 @@ data class Profile(
     val placement: Placement = Placement.OVERLAY, val corner: Corner = Corner.BL,
     val text: String = "", val template: String = "{datetime}\n{gps}\n{text}", val logo: String = "",
     val light: Boolean = false, val opacity: Int = 80, val padding: Int = 2, val font: Int = 3,
-    val outputName: String = "PicZipTo",
+    val outputPrefix: String = "", val outputSuffix: String = "",
     val logoSize: Int = 15, val native: Boolean = false, val targetBytes: Long = 0L, val minimum: Int = 60,
     val sharpening: Int = 0,
 ) {

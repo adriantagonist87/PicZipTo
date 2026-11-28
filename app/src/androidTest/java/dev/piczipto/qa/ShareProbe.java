@@ -13,6 +13,8 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.MediaStore;
+import android.provider.OpenableColumns;
+import android.database.Cursor;
 import android.widget.TextView;
 
 import java.io.InputStream;
@@ -40,8 +42,12 @@ public class ShareProbe extends Activity {
             try {
                 if ("dev.piczipto.qa.SEND".equals(getIntent().getAction())) sendFixture();
                 else {
-                    String report = verifyReceived();
-                    runOnUiThread(() -> status.setText(report));
+                    ArrayList<String> names = new ArrayList<>();
+                    String report = verifyReceived(names);
+                    runOnUiThread(() -> {
+                        status.setText(report);
+                        status.setContentDescription(String.join(" | ", names));
+                    });
                 }
             } catch (Exception failure) { runOnUiThread(() -> status.setText("QA failed: " + failure.getClass().getSimpleName())); }
         }).start();
@@ -90,7 +96,7 @@ public class ShareProbe extends Activity {
         return Color.rgb(48 + index % 5 * 32, 48 + index / 5 % 8 * 20, 140);
     }
 
-    private String verifyReceived() throws Exception {
+    private String verifyReceived(List<String> names) throws Exception {
         Intent intent = getIntent();
         boolean multi = Intent.ACTION_SEND_MULTIPLE.equals(intent.getAction());
         List<Uri> uris = multi ? intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM)
@@ -103,6 +109,12 @@ public class ShareProbe extends Activity {
             Uri uri = uris.get(i);
             if (!uri.equals(clip.getItemAt(i).getUri()) || !"dev.piczipto.android.exports".equals(uri.getAuthority()))
                 throw new IllegalStateException("grant");
+            try (Cursor row = getContentResolver().query(uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+                if (row == null || !row.moveToFirst()) throw new IllegalStateException("display name");
+                String name = row.getString(0);
+                if (!name.equals(uri.getLastPathSegment()) || names.contains(name)) throw new IllegalStateException("attachment name");
+                names.add(name);
+            }
             try (InputStream in = getContentResolver().openInputStream(uri)) {
                 BitmapFactory.Options options = new BitmapFactory.Options();
                 Bitmap image = BitmapFactory.decodeStream(in, null, options);

@@ -15,6 +15,7 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.res.stringResource
 import dev.piczipto.android.R
+import dev.piczipto.android.exportphoto.exportName
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.font.FontWeight
@@ -117,7 +118,7 @@ private val draftSaver = Saver<Profile, String>(save = { it.json().toString() },
                     1, 2 -> StampControls(model, draft, { draft = it }, appearance = tab == 2) { loadingLogo = it }
                     3 -> {
                         Toggle(stringResource(R.string.auto_share), automatic) { automatic = it }
-                        ExportControls(draft) { draft = it }
+                        ExportControls(draft, photo?.metadata?.filename) { draft = it }
                     }
                 }
             }
@@ -232,9 +233,11 @@ private val draftSaver = Saver<Profile, String>(save = { it.json().toString() },
     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 }
 
-@Composable fun ExportControls(draft: Profile, change: (Profile) -> Unit) {
+@Composable fun ExportControls(draft: Profile, sourceName: String?, change: (Profile) -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        TextSetting(stringResource(R.string.output_name), draft.outputName, 48, singleLine = true) { change(draft.copy(outputName = it)) }
+        TextSetting(stringResource(R.string.output_name), draft.outputPrefix, 48, singleLine = true) { change(draft.copy(outputPrefix = it)) }
+        TextSetting(stringResource(R.string.output_suffix), draft.outputSuffix, 48, singleLine = true) { change(draft.copy(outputSuffix = it)) }
+        Text(stringResource(R.string.output_example, exportName(sourceName ?: "IMG_1234.jpg", draft)), style = MaterialTheme.typography.bodySmall)
         Text(stringResource(R.string.output_destination), style = MaterialTheme.typography.bodySmall)
         Text(stringResource(R.string.sdr_notice), style = MaterialTheme.typography.bodySmall)
     }
@@ -261,7 +264,7 @@ private val draftSaver = Saver<Profile, String>(save = { it.json().toString() },
             dismissButton = { TextButton(onClick = { editing = false }) { Text(stringResource(R.string.cancel)) } })
     }
     SettingRow(label) {
-        TextButton(onClick = { editing = true }) {
+        TextButton(onClick = { editing = true }, modifier = Modifier.semanticsLabel(label)) {
             Text(value.ifBlank { stringResource(R.string.empty_text) }.replace('\n', ' '), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }

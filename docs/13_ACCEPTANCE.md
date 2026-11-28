@@ -116,3 +116,11 @@ Auf beiden Emulatoren wechselte die signierte Release-App bei 100 % Zoom zwische
 - Die signierte Release-App übergab im Automatikmodus ein einzelnes JPG sowie Stapel von 15 und 30 JPGs über den Android-Chooser an eine zweite App. Der Empfänger konnte jeden Anhang öffnen und die Reihenfolge anhand synthetischer Farbmarkierungen bestätigen. Im öffentlichen Bilderordner wurden keine Dateien angelegt. Im manuellen Modus wurden drei JPGs mit Bildvergleich und expliziter Teilen-Schaltfläche übergeben.
 
 Lokaler Build mit `./gradlew --offline assembleDebug assembleDebugAndroidTest assembleRelease testDebugUnitTest lintDebug`. Die Ende-zu-Ende-Prüfung verwendet `tools/emulator_smoke.py` mit `--probe --automatic`, für mehrere Bilder zusätzlich `--batch N`. Die Release-Signatur wurde mit `apksigner verify` und die Ausrichtung mit `zipalign -c -P 16 4` geprüft.
+
+### Version 1.3.1
+
+- Beim automatischen Weiterteilen auf Android 14 wurden in der signierten App ein leeres Präfix und das Suffix `_verkleinert` eingestellt. Eine Empfänger-App mit eigener UID öffnete alle sieben JPGs und prüfte den vollständigen Anzeigenamen jedes Anhangs anhand des jeweiligen Originalnamens und der Auswahlreihenfolge.
+- Auf Android 17 wurde ein HEIC mit Präfix `QA_` und Suffix `_klein` manuell als JPG gespeichert und geteilt. Der Empfänger bestätigte den erwarteten Namen über `OpenableColumns.DISPLAY_NAME` und den letzten URI-Pfadbestandteil. Die gespeicherte Datei und der Anhang hatten dieselbe SHA-256-Prüfsumme.
+- Je 18 Instrumentierungstests bestanden auf beiden ARM64-Emulatoren. Die Tests prüfen auch die Übernahme alter Profilpräfixe, das spätere Leeren des Feldes, zweimaliges Speichern mit gleichem Namen sowie die getrennte Lebensdauer gleichnamiger Exporte. Acht JVM-Tests bestanden, darunter die Namensbildung mit beiden, einzelnen oder leeren Zusätzen, langen Unicode-Namen und der Nummerierung im Stapel.
+
+Geprüft mit `./gradlew --offline assembleDebug assembleDebugAndroidTest assembleRelease testDebugUnitTest lintDebug`. Der Systemtest ist mit `tools/emulator_smoke.py`, `--probe --automatic --batch 7 --affixes '' _verkleinert` und einer synthetischen JPG-Datei wiederholbar. Für den HEIC-Einzeltest `--probe --affixes QA_ _klein` verwenden.

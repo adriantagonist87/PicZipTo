@@ -18,6 +18,7 @@ parser.add_argument("--probe-package", default="dev.piczipto.android.debug.test"
 parser.add_argument("--photo-gps", choices=["allow", "deny", "granted"], help="Check a geotagged synthetic JPEG shared from MediaStore")
 parser.add_argument("--restore", action="store_true", help="Reopen the task after Android kills the background process")
 parser.add_argument("--rotate", action="store_true", help="Check result across landscape rotation")
+parser.add_argument("--affixes", nargs=2, metavar=("PREFIX", "SUFFIX"), help="Set filename fields through the UI and verify the actual attachment names")
 parser.add_argument("--automatic", action="store_true", help="Enable automatic sharing in Settings and receive the export without tapping Share")
 parser.add_argument("--compare", action="store_true", help="Exercise the synchronized comparison and inline compression settings")
 parser.add_argument("--multi", action="store_true", help="Share two images through the test APK and Android chooser")
@@ -25,6 +26,8 @@ parser.add_argument("--batch", type=int, choices=range(2, 41), metavar="N", help
 args = parser.parse_args()
 count = args.batch or (2 if args.multi else 1)
 share_label = f"{count} Bilder teilen" if count > 1 else "Teilen"
+if args.affixes and (not args.probe or args.encoder or any(not re.fullmatch(r"[A-Za-z0-9_-]{0,48}", s) for s in args.affixes)):
+    parser.error("--affixes requires --probe and ASCII fixture affixes")
 if args.automatic and (not args.probe or args.multi or args.compare or args.encoder):
     parser.error("--automatic requires --probe and accepts --batch N")
 if count > 1 and not args.probe:
@@ -94,9 +97,31 @@ def find_control(matches, down=True):
     raise RuntimeError("Control not found after scrolling")
 
 def saved_rows():
-    rows = shell("content", "query", "--uri", collection, "--projection", "_id:_display_name",
+    rows = shell("content", "query", "--uri", collection, "--projection", "_id",
                  "--where", "\"relative_path='Pictures/PicZipTo/'\"")
-    return set(re.findall(r"_id=(\d+), _display_name=PicZipTo-", rows))
+    return set(re.findall(r"_id=(\d+)", rows))
+
+def configure_affixes(prefix, suffix):
+    tap(label("Einstellungen"))
+    tap(label("Export"))
+    for field, value in [("Dateinamen-Präfix", prefix), ("Dateinamen-Suffix", suffix)]:
+        tap(wait_node(lambda n: n["content-desc"] == field))
+        tap(wait_node(lambda n: n["class"] == "android.widget.EditText"))
+        shell("input", "keycombination", "KEYCODE_CTRL_LEFT", "KEYCODE_A")
+        shell("input", "keyevent", "KEYCODE_DEL")
+        if value:
+            shell("input", "text", value)
+        tap(label("Übernehmen"))
+    label("Dateiname: " + prefix + "IMG_1234" + suffix + ".jpg")
+    tap(label("Übernehmen"))
+
+def verify_names():
+    if args.affixes:
+        start, end = args.affixes
+        stems = [Path(filename).stem] + [second_name + "-" + str(i) for i in range(1, count)]
+        names = [start + stem + end + ".jpg" for stem in stems]
+        wait_node(lambda n: n["content-desc"] == " | ".join(names))
+        print(args.serial, count, "attachment name(s) confirmed via recipient DISPLAY_NAME")
 
 def automatic_option(enabled):
     tap(label("Einstellungen"))
@@ -132,6 +157,8 @@ try:
     shell("wm", "dismiss-keyguard")
     shell("am", "force-stop", package)
     shell("am", "start", "-f", "0x10008000", "-n", package+"/.MainActivity")
+    if args.affixes:
+        configure_affixes(*args.affixes)
     if args.automatic:
         previous_automatic = automatic_option(True)
         original_rows = saved_rows()
@@ -178,6 +205,7 @@ try:
         tap(chooser_target("PicZipTo QA"))
         prefix = f"QA {count} JPG " if count > 1 else "QA "
         wait_node(lambda n: n["text"].startswith(prefix) and len(n["text"]) == len(prefix) + 64)
+        verify_names()
         assert saved_rows() == original_rows
         assert hashlib.sha256(adb("exec-out", "content", "read", "--uri", uri)).digest() == hashlib.sha256(source).digest()
         print(args.serial, count, "automatic JPG(s), recipient, order, grants and original verified")
@@ -316,6 +344,7 @@ try:
             label(prefix + hashlib.sha256(output).hexdigest())
         else:
             wait_node(lambda n: n["text"].startswith(prefix) and len(n["text"]) == len(prefix) + 64)
+        verify_names()
         assert saved_rows() == public_before_share
     assert hashlib.sha256(adb("exec-out", "content", "read", "--uri", uri)).digest() == hashlib.sha256(source).digest()
     action = "ACTION_SEND_MULTIPLE" if count > 1 else "ACTION_SEND"

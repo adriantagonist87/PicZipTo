@@ -3,6 +3,7 @@ package dev.piczipto.android.processing
 import android.content.Context
 import android.graphics.*
 import android.os.SystemClock
+import dev.piczipto.android.exportphoto.*
 import dev.piczipto.android.importphoto.SourcePhoto
 import dev.piczipto.android.processing.codec.*
 import java.nio.file.Files
@@ -28,7 +29,7 @@ suspend fun process(context: Context, source: SourcePhoto, profile: Profile): Re
     val job = currentCoroutineContext()
     val rendered = renderPhoto(context, source, profile, checkActive = job::ensureActive)
     val size = Dimensions(rendered.bitmap.width, rendered.bitmap.height)
-    val encoded = encodeJpeg(context, rendered.bitmap, profile)
+    val encoded = encodeJpeg(context, rendered.bitmap, profile, exportName(source.metadata.filename, profile))
     val file = encoded.file
     try {
         val preview = ImageDecoder.decodeBitmap(ImageDecoder.createSource(file)) { decoder, info, _ ->
@@ -41,25 +42,26 @@ suspend fun process(context: Context, source: SourcePhoto, profile: Profile): Re
             source.file.length(), SystemClock.elapsedRealtime() - start, encoded.encoder,
             encoded.choice.quality, encoded.choice.targetMet, encoded.choice.attempts)
     } catch (error: Throwable) {
-        file.delete()
+        deleteExportFile(file)
         throw error
     }
 }
 
-internal suspend fun encodeForShare(context: Context, source: SourcePhoto, profile: Profile): File {
+internal suspend fun encodeForShare(context: Context, source: SourcePhoto, profile: Profile, filename: String): File {
     val job = currentCoroutineContext()
     val rendered = renderPhoto(context, source, profile, checkActive = job::ensureActive)
-    return encodeJpeg(context, rendered.bitmap, profile).file
+    return encodeJpeg(context, rendered.bitmap, profile, filename).file
 }
 
 private data class Encoded(val file: File, val encoder: String, val choice: QualityResult)
 
-private suspend fun encodeJpeg(context: Context, bitmap: Bitmap, profile: Profile): Encoded {
-    val dir = File(context.cacheDir, "exports").apply { mkdirs() }
-    val prefix = profile.outputName.trim().filter { it.isLetterOrDigit() || it in " _-" }.take(48).trim().ifEmpty { "PicZipTo" }
-    val file = File.createTempFile(prefix + "-Foto-", ".jpg", dir)
-    val trial = File.createTempFile("trial-", ".tmp", File(context.cacheDir, "scratch").apply { mkdirs() })
+private suspend fun encodeJpeg(context: Context, bitmap: Bitmap, profile: Profile, filename: String): Encoded {
+    var output: File? = null
+    var scratch: File? = null
     try {
+        val file = newExportFile(context, filename).also { output = it }
+        val trial = File.createTempFile("trial-", ".tmp", File(context.cacheDir, "scratch").apply { mkdirs() })
+            .also { scratch = it }
         currentCoroutineContext().ensureActive()
         val encoder = selectEncoder(profile.native, profile.native && Jpegli.available)
         val choice = chooseQuality(profile.quality, profile.minimum, profile.targetBytes, { quality ->
@@ -72,7 +74,7 @@ private suspend fun encodeJpeg(context: Context, bitmap: Bitmap, profile: Profil
         val label = if (profile.native && encoder === AndroidJpeg) "Android-JPEG (Fallback)" else encoder.label
         return Encoded(file, label, choice)
     } catch (error: Throwable) {
-        file.delete()
+        output?.let(::deleteExportFile)
         throw error
-    } finally { trial.delete(); bitmap.recycle() }
+    } finally { scratch?.delete(); bitmap.recycle() }
 }

@@ -15,6 +15,8 @@ PicZipTo verkleinert JPG-, HEIC-, PNG- und WebP-Bilder für Dokumentation, E-Mai
 
 Die Einstellungen sind in **Bild**, **Stempel**, **Layout** und **Export** gegliedert. Profilaktionen wie Duplizieren oder Umbenennen stehen im Menü neben dem Profilnamen.
 
+Unter **Export** kannst du pro Profil ein **Dateinamen-Präfix** und ein **Dateinamen-Suffix** eintragen. Beide Felder sind optional. Bei leerem Präfix und dem Suffix `_verkleinert` wird aus `IMG_1234.HEIC` der Anhang `IMG_1234_verkleinert.jpg`. Die Namensvorschau zeigt das Ergebnis. Speichern, manuelles Teilen und automatisches Weiterteilen verwenden dieselbe Benennung. Ein bereits gespeichertes Präfix wird beim Update übernommen.
+
 Unter der Vorschau lassen sich Profil, Bildkante, Qualität, Schärfung, Encoder und Zielgröße ändern. **Vergleichen** zeigt links das Original und rechts das fertige JPG. Beide Ausschnitte lassen sich gemeinsam zoomen und verschieben. **100 %** entspricht einem Bildschirmpixel pro JPG-Pixel. **1.500 %** zeigt denselben Ausschnitt mit fünfzehnfacher Pixelvergrößerung. Tippen auf das Bild öffnet es vor schwarzem Hintergrund im Vollbild. Im Vergleich öffnet die linke Hälfte das Original, die rechte das fertige JPG einschließlich einer etwaigen Beschriftungsleiste. Mit zwei Fingern zoomen, mit einem Finger den Ausschnitt verschieben. Erneutes Antippen oder Android-Zurück schließt das Vollbild.
 
 ## Profile und Bildausgabe

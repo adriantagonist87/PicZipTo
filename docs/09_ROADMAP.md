@@ -113,3 +113,7 @@ Schärfungsstufen für das fertige JPG neu abgestimmt. Eine Unscharfmaske mit sk
 ### Version 1.3.0
 
 Optionaler automatischer Stapelversand, kompakte Profil- und Exporteinstellungen sowie zoombares Vollbild für Original und JPG. [Abnahme](13_ACCEPTANCE.md#version-130)
+
+### Version 1.3.1
+
+Originalbasierter JPG-Dateiname mit optionalem Präfix und Suffix beim Speichern und Teilen. [Abnahme](13_ACCEPTANCE.md#version-131)

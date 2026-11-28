@@ -89,7 +89,7 @@ class FullscreenTest {
                 val height = screen.height
                 screen.recycle()
                 for ((tab, last) in listOf("Bild" to "Verfahren", "Stempel" to "PNG-Logo auswählen",
-                    "Layout" to "Deckkraft (%)", "Export" to "Dateinamen-Präfix")) {
+                    "Layout" to "Deckkraft (%)", "Export" to "Dateinamen-Suffix")) {
                     tap(tab)
                     val lastRow = bounds(last)
                     val apply = bounds("Übernehmen")

@@ -8,6 +8,7 @@ import android.net.Uri
 import android.provider.MediaStore
 import androidx.core.content.FileProvider
 import java.io.File
+import java.nio.file.Files
 
 fun saveJpeg(context: Context, file: File): Uri {
     val resolver = context.contentResolver
@@ -51,9 +52,25 @@ fun shareJpegs(context: Context, files: List<File>): Intent {
     }
 }
 
+// A private, unique directory keeps two independent exports with the same public name readable.
+internal fun newExportFile(context: Context, filename: String): File {
+    val root = File(context.cacheDir, "exports").apply { mkdirs() }
+    return File(Files.createTempDirectory(root.toPath(), "job-").toFile(), filename)
+}
+
+internal fun deleteExportFile(file: File) {
+    file.delete()
+    file.parentFile?.takeIf { it.parentFile?.name == "exports" }?.delete()
+}
+
 fun pruneCache(context: Context) {
     val cutoff = System.currentTimeMillis() - 48L * 60 * 60 * 1000
     for (name in listOf("sources", "exports", "scratch")) {
-        File(context.cacheDir, name).listFiles()?.filter { it.isFile && it.lastModified() < cutoff }?.forEach { it.delete() }
+        File(context.cacheDir, name).listFiles()?.forEach { entry ->
+            if (entry.isDirectory && name == "exports") {
+                entry.listFiles()?.filter { it.isFile && it.lastModified() < cutoff }?.forEach(::deleteExportFile)
+                if (entry.lastModified() < cutoff) entry.delete() // Empty directory left by an interrupted encode.
+            } else if (entry.isFile && entry.lastModified() < cutoff) entry.delete()
+        }
     }
 }

@@ -19,7 +19,7 @@
 
 ## Verarbeitung und temporäre Dateien
 
-- Kopien in app-internem Cache mit nicht erratbaren Dateinamen und kontrolliertem Lebenszyklus.
+- Importkopien liegen unter zufälligen internen Namen. Jedes Ausgabe-JPG liegt in einem separat angelegten, zufälligen Cache-Unterordner. Nur der letzte Pfadbestandteil enthält den sichtbaren Dateinamen.
 - Cache nach sicherem Zeitpunkt bereinigen, aber geteiltes Ergebnis nicht sofort nach Start des Sharesheets löschen.
 - Keine Originalbilder ändern, auch nicht im Fall von Abbruch oder Ausnahme.
 - Fehler und Speicherknappheit behandeln; keine stillen Teil-Dateien als gültiges JPG übermitteln.
@@ -30,6 +30,7 @@
 - `Speichern`: `MediaStore` mit Dateinamenkonfliktbehandlung und geeignetem Ziel wie `Pictures/PicZipTo`, keine unnötigen globalen Speicherrechte.
 - **Teilen** öffnet nach vollständiger Verarbeitung den Android-Chooser. Ein Bild nutzt `ACTION_SEND`, mehrere Bilder nutzen `ACTION_SEND_MULTIPLE` mit `image/jpeg`. `EXTRA_STREAM` und `ClipData` enthalten alle FileProvider-URIs in derselben Reihenfolge. Temporäre Leserechte gelten für sämtliche Anhänge. Bei Abbruch oder Fehler werden neu vorbereitete Stapeldateien verworfen.
 - `Intent.createChooser` bzw. Android Sharesheet, keine eigenen inoffiziellen E-Mail-/Messenger-Schnittstellen.
+- Der Anzeigename besteht aus optionalem Präfix, Basisnamen der Quelle, optionalem Suffix und `.jpg`. Abgeleitet wird er aus `OpenableColumns.DISPLAY_NAME`. Ohne gelieferten Namen verwendet PicZipTo `Foto`. Bei gleichen Namen innerhalb eines Stapels steht eine laufende Nummer in Klammern vor dem Suffix. MediaStore löst Kollisionen beim erneuten Speichern auf.
 - Die finale JPEG-Datei muss zu der beworbenen MIME-Angabe passen.
 - Ohne explizite spätere Option standardmäßig keine EXIF-Rückschreibung in Exportbilder. Sichtbarer Stempel bleibt selbstverständlich enthalten.
 

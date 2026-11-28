@@ -6,6 +6,8 @@ import androidx.compose.runtime.*
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import dev.piczipto.android.exportphoto.deleteExportFile
+import dev.piczipto.android.exportphoto.nextExportName
 import dev.piczipto.android.exportphoto.pruneCache
 import dev.piczipto.android.exportphoto.saveJpeg
 import dev.piczipto.android.importphoto.*
@@ -154,7 +156,7 @@ class EditorModel(private val app: Application, private val saved: SavedStateHan
             result = pending
             pending = null
         } finally {
-            pending?.file?.let { file -> withContext(NonCancellable + worker) { file.delete() } }
+            pending?.file?.let { file -> withContext(NonCancellable + worker) { deleteExportFile(file) } }
         }
     }
 
@@ -214,13 +216,15 @@ class EditorModel(private val app: Application, private val saved: SavedStateHan
             var position = 1
             try {
                 val files = withContext(worker) {
+                    val names = sortedSetOf(String.CASE_INSENSITIVE_ORDER)
+                    current?.let { names.add(it.name) }
                     inputs.mapIndexed { index, uri ->
                         ensureActive()
                         position = index + 1
                         withContext(Dispatchers.Main.immediate) { batchPosition = position }
                         if (current != null && index == previewIndex) current else {
                             val source = importPhoto(app, uri)
-                            try { encodeForShare(app, source, settings).also { file ->
+                            try { encodeForShare(app, source, settings, nextExportName(source.metadata.filename, settings, names)).also { file ->
                                 generated.add(file)
                                 if (current == null && settings.targetBytes > 0 && file.length() > settings.targetBytes)
                                     throw TargetSizeMissed()
@@ -240,7 +244,7 @@ class EditorModel(private val app: Application, private val saved: SavedStateHan
             catch (_: OutOfMemoryError) { ensureActive(); message = "Zu wenig Speicher für Bild $position. Bitte eine kleinere Bildkante wählen." }
             finally {
                 if (isActive) batchPosition = null
-                withContext(NonCancellable + worker) { generated.forEach { it.delete() } }
+                withContext(NonCancellable + worker) { generated.forEach(::deleteExportFile) }
             }
         }
     }
@@ -252,7 +256,7 @@ class EditorModel(private val app: Application, private val saved: SavedStateHan
         pendingShare = null
         val preview = result?.file
         if (delivered) sharedFile = preview
-        else viewModelScope.launch(worker) { files.filter { it != preview }.forEach { it.delete() } }
+        else viewModelScope.launch(worker) { files.filter { it != preview }.forEach(::deleteExportFile) }
     }
 
     fun cancelShare() {
@@ -263,7 +267,7 @@ class EditorModel(private val app: Application, private val saved: SavedStateHan
     private fun releaseResult() {
         val old = result?.file
         result = null
-        if (old != null && old != sharedFile && old != savingFile) viewModelScope.launch(worker) { old.delete() }
+        if (old != null && old != sharedFile && old != savingFile) viewModelScope.launch(worker) { deleteExportFile(old) }
         sharedFile = null
     }
 

@@ -65,8 +65,10 @@
     <string name="output_image">Fertiges JPG</string>
     <string name="open_detail">Detailansicht öffnen</string>
     <string name="export_label">JPG-Export</string>
+    <string name="output_suffix">Dateinamen-Suffix</string>
+    <string name="output_example">Dateiname: %1$s</string>
     <string name="output_name">Dateinamen-Präfix</string>
-    <string name="output_destination">Speicherort: Pictures/PicZipTo. Jedes JPG erhält einen eindeutigen Namen.</string>
+    <string name="output_destination">Speicherort: Pictures/PicZipTo</string>
     <string name="compare">Vergleichen</string>
     <string name="original">Original</string>
     <string name="jpeg">JPG</string>
