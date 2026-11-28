@@ -8,7 +8,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.core.content.IntentCompat
-import dev.piczipto.android.exportphoto.shareJpeg
+import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.withResumed
+import dev.piczipto.android.exportphoto.shareJpegs
 import dev.piczipto.android.ui.Workspace
 
 class MainActivity : ComponentActivity() {
@@ -17,15 +19,22 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) receive(intent)
-        setContent { Workspace(model) {
-            model.result?.takeUnless { model.busy }?.let { result ->
-                try {
-                    startActivity(Intent.createChooser(shareJpeg(this, result.file), null))
-                    model.keepShared(result.file)
+        setContent {
+            Workspace(model)
+            val files = model.pendingShare
+            LaunchedEffect(files) {
+                if (files != null) lifecycle.withResumed {
+                    if (model.pendingShare !== files) return@withResumed
+                    try {
+                        startActivity(Intent.createChooser(shareJpegs(this@MainActivity, files), null))
+                        model.finishShare(true)
+                    } catch (_: Exception) {
+                        model.finishShare(false)
+                        model.message = "Das Android-Teilen-Menü konnte nicht geöffnet werden. Bitte erneut teilen."
+                    }
                 }
-                catch (_: android.content.ActivityNotFoundException) { model.message = "Kein Ziel zum Teilen verfügbar." }
             }
-        } }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {

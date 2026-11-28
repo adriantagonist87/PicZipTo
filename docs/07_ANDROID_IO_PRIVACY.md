@@ -3,7 +3,7 @@
 ## Eingabe über Android
 
 - `ACTION_SEND` mit `image/*` via Intent-Filter, `Intent.EXTRA_STREAM` und ggf. `ClipData` lesen.
-- `ACTION_SEND_MULTIPLE` mit `image/*` annehmen. Bild-URIs aus `EXTRA_STREAM` und `ClipData` in Reihenfolge zusammenführen und doppelte Einträge auslassen. Das jeweils gewählte Bild laden und exportieren.
+- `ACTION_SEND_MULTIPLE` mit `image/*` annehmen. Bild-URIs aus `EXTRA_STREAM` und `ClipData` in Reihenfolge zusammenführen und doppelte Einträge auslassen. Das angezeigte Bild dient als Vorschau. Beim Weiterteilen alle Bild-URIs mit dem aktiven Profil verarbeiten.
 - `content://`-URIs via `ContentResolver.openInputStream` oder `openFileDescriptor` lesen; **niemals** ein lokales Dateisystem aus URI-String ableiten.
 - MIME über `ContentResolver.getType` und/oder Inhaltsprüfung bestimmen, nicht ausschließlich anhand Dateiendung.
 - Von einer fremden App übergebene URI-Rechte sind häufig temporär. Falls der Verarbeitungsauftrag längere Zeit benötigt, rechtzeitig kontrolliert in den eigenen Cache kopieren oder persistente Rechte nur bei dafür berechtigten Picker-URIs einholen.
@@ -28,7 +28,7 @@
 ## Export
 
 - `Speichern`: `MediaStore` mit Dateinamenkonfliktbehandlung und geeignetem Ziel wie `Pictures/PicZipTo`, keine unnötigen globalen Speicherrechte.
-- `Teilen`: natives `Intent.ACTION_SEND` mit MIME `image/jpeg`, `content://`-URI aus `FileProvider` oder geeignetem MediaStore, temporäres Leserecht `FLAG_GRANT_READ_URI_PERMISSION` und korrekt gesetztes `ClipData`/`EXTRA_STREAM`.
+- **Teilen** öffnet nach vollständiger Verarbeitung den Android-Chooser. Ein Bild nutzt `ACTION_SEND`, mehrere Bilder nutzen `ACTION_SEND_MULTIPLE` mit `image/jpeg`. `EXTRA_STREAM` und `ClipData` enthalten alle FileProvider-URIs in derselben Reihenfolge. Temporäre Leserechte gelten für sämtliche Anhänge. Bei Abbruch oder Fehler werden neu vorbereitete Stapeldateien verworfen.
 - `Intent.createChooser` bzw. Android Sharesheet, keine eigenen inoffiziellen E-Mail-/Messenger-Schnittstellen.
 - Die finale JPEG-Datei muss zu der beworbenen MIME-Angabe passen.
 - Ohne explizite spätere Option standardmäßig keine EXIF-Rückschreibung in Exportbilder. Sichtbarer Stempel bleibt selbstverständlich enthalten.

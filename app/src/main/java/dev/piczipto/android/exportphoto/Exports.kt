@@ -30,13 +30,23 @@ fun saveJpeg(context: Context, file: File): Uri {
     }
 }
 
-fun shareJpeg(context: Context, file: File): Intent {
-    file.setLastModified(System.currentTimeMillis())
-    val uri = FileProvider.getUriForFile(context, context.packageName + ".exports", file)
-    return Intent(Intent.ACTION_SEND).apply {
+fun shareJpeg(context: Context, file: File): Intent = shareJpegs(context, listOf(file))
+
+fun shareJpegs(context: Context, files: List<File>): Intent {
+    require(files.isNotEmpty())
+    val uris = ArrayList(files.map { file ->
+        check(file.isFile && file.length() > 0)
+        file.setLastModified(System.currentTimeMillis())
+        FileProvider.getUriForFile(context, context.packageName + ".exports", file)
+    })
+    val single = uris.size == 1
+    return Intent(if (single) Intent.ACTION_SEND else Intent.ACTION_SEND_MULTIPLE).apply {
         type = "image/jpeg"
-        putExtra(Intent.EXTRA_STREAM, uri)
-        clipData = ClipData.newUri(context.contentResolver, "JPG", uri)
+        if (single) putExtra(Intent.EXTRA_STREAM, uris.first())
+        else putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+        clipData = ClipData("JPG", arrayOf("image/jpeg"), ClipData.Item(uris.first())).apply {
+            for (i in 1 until uris.size) addItem(ClipData.Item(uris[i]))
+        }
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
 }

@@ -39,7 +39,7 @@ fun number(value: Long): String = NumberFormat.getIntegerInstance(Locale.GERMANY
 fun shortBytes(value: Long): String = if (value >= 1_000_000) String.format(Locale.GERMANY, "%.2f MB", value / 1e6)
     else String.format(Locale.GERMANY, "%.1f KB", value / 1000.0)
 
-@Composable fun Workspace(model: EditorModel, share: () -> Unit) {
+@Composable fun Workspace(model: EditorModel) {
     var editing by rememberSaveable(model.openSequence) { mutableStateOf(false) }
     val choose = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { if (it != null) model.open(it) }
     val pick = { choose.launch(arrayOf("image/jpeg", "image/heic", "image/heif", "image/png", "image/webp")); Unit }
@@ -53,6 +53,15 @@ fun shortBytes(value: Long): String = if (value >= 1_000_000) String.format(Loca
         if (editing) editing = false else model.clearPhoto()
     }
     MaterialTheme(colorScheme = palette) {
+        model.batchPosition?.let { index ->
+            AlertDialog(onDismissRequest = model::cancelShare,
+                title = { Text(stringResource(R.string.share_count, model.selectionSize)) },
+                text = { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(R.string.batch_progress, index, model.selectionSize))
+                    LinearProgressIndicator(progress = { (index - 1f) / model.selectionSize.coerceAtLeast(1) }, modifier = Modifier.fillMaxWidth())
+                } },
+                confirmButton = { TextButton(onClick = model::cancelShare) { Text(stringResource(R.string.cancel)) } })
+        }
         Column(Modifier.fillMaxSize().background(palette.background).safeDrawingPadding()) {
             Surface(color = Color.White) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
@@ -99,8 +108,12 @@ fun shortBytes(value: Long): String = if (value >= 1_000_000) String.format(Loca
                         val ready = result != null && !model.busy && targetValid && !loadingLogo
                         Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (model.busy) TextButton(model::cancel) { Text(stringResource(R.string.cancel)) }
-                            OutlinedButton(onClick = model::save, enabled = ready && !model.saving, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.save)) }
-                            Button(onClick = share, enabled = ready, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.share)) }
+                            OutlinedButton(onClick = model::save, enabled = ready && !model.saving, modifier = Modifier.weight(1f)) {
+                                Text(stringResource(if (model.selectionSize > 1) R.string.save_current else R.string.save))
+                            }
+                            Button(onClick = model::prepareShare, enabled = ready, modifier = Modifier.weight(1f)) {
+                                Text(if (model.selectionSize > 1) stringResource(R.string.share_count, model.selectionSize) else stringResource(R.string.share))
+                            }
                         }
                     }
                 } else {

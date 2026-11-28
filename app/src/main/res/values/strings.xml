@@ -77,9 +77,19 @@
     <string name="jpeg">JPG</string>
     <string name="zoom_in">Vergrößern</string>
     <string name="zoom_out">Verkleinern</string>
-    <string name="actual_pixels">1:1 JPG</string>
+    <string name="actual_pixels">100 %</string>
     <string name="queue_position">Bild %1$d von %2$d</string>
     <string name="previous">Zurück</string>
     <string name="next_image">Weiter</string>
     <string name="comparison_error">Dieser Ausschnitt konnte nicht geladen werden.</string>
+    <string name="zoom_max">1.500 %</string>
+    <string name="sharpening">Schärfen vor dem Verkleinern</string>
+    <string name="sharp_off">Aus</string>
+    <string name="sharp_low">Leicht</string>
+    <string name="sharp_medium">Mittel</string>
+    <string name="sharp_high">Stark</string>
+    <string name="share_count">%1$d Bilder teilen</string>
+    <string name="save_current">Bild speichern</string>
+    <string name="batch_progress">Bild %1$d von %2$d wird für das Teilen vorbereitet.</string>
+    <string name="batch_failed">Bild %1$d von %2$d konnte nicht verarbeitet werden. Bitte Quelle, Einstellungen und freien Speicher prüfen und erneut teilen.</string>
 </resources>

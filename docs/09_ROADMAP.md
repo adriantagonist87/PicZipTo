@@ -79,7 +79,7 @@ Gate: Prüfliste `docs/13_ACCEPTANCE.md` für die gewählte Version erfüllt ode
 
 ## Langfristig, außerhalb dieser ersten Übergabe
 
-- Gemeinsamer Batch-Export und Exportliste für mehrere Bilder.
+- Erweiterte Exportliste für mehrere Bilder.
 - Zusätzliche Ausgabeformate und Encoder nach unabhängiger Kompatibilitätsprüfung.
 - Erweiterte Vorlagen und optional nichtgenerative OCR-gestützte Qualitätswarnung.
 - Eigenständige KI-gestützte Desktop-App, **separates Repository und separates Konzept**.
@@ -101,3 +101,7 @@ Stabile GitHub-Releases werden auf dem zugeordneten Galaxy S24 per WLAN bereitge
 ### Version 1.1.0
 
 Android-Bildfreigaben für ein und mehrere Bilder, direkter Zugriff auf Umwandlungsoptionen und synchron gezoomter Original/JPG-Vergleich sind umgesetzt. [Abnahme](13_ACCEPTANCE.md#version-110)
+
+### Version 1.2.0
+
+Gemeinsamer Stapelversand mit einem Android-Teilen-Menü, direkte Zoomstufen für 100 und 1.500 Prozent und optionale Schärfung vor der Verkleinerung. [Abnahme](13_ACCEPTANCE.md#version-120)

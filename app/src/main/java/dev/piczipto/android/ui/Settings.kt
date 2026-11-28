@@ -127,6 +127,10 @@ private val draftSaver = Saver<Profile, String>(save = { it.json().toString() },
                 supportingText = { Text(stringResource(R.string.target_help)) })
             IntSlider(stringResource(R.string.min_quality), draft.minimum, 40..95) { change(draft.copy(minimum = it)) }
         }
+        Choice(stringResource(R.string.sharpening), listOf(0, 1, 2, 3), draft.sharpening,
+            { stringResource(listOf(R.string.sharp_off, R.string.sharp_low, R.string.sharp_medium, R.string.sharp_high)[it]) }) {
+            change(draft.copy(sharpening = it))
+        }
         if (Jpegli.available) Choice(stringResource(R.string.encoder), listOf(false, true), draft.native, { if (it) "Jpegli" else "Android-JPEG" }) {
             change(draft.copy(native = it))
         } else Text(stringResource(R.string.encoder_fallback))

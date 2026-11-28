@@ -38,6 +38,11 @@ class EditorModel(private val app: Application, private val saved: SavedStateHan
     private var job: Job? = null
     private var sharedFile: File? = null
     private var savingFile: File? = null
+    private var batchJob: Job? = null
+    var batchPosition by mutableStateOf<Int?>(null)
+        private set
+    var pendingShare by mutableStateOf<List<File>?>(null)
+        private set
 
     init {
         viewModelScope.launch(worker) {
@@ -132,7 +137,7 @@ class EditorModel(private val app: Application, private val saved: SavedStateHan
     }
 
     suspend fun logo(uri: Uri) = withContext(worker) { importLogo(app, uri) }
-    suspend fun preview(source: SourcePhoto, draft: Profile) = withContext(worker) { renderPhoto(app, source, draft, 900).bitmap }
+    suspend fun preview(source: SourcePhoto, draft: Profile) = withContext(worker) { renderPhoto(app, source, draft, 900, currentCoroutineContext()::ensureActive).bitmap }
     fun applyProfile(value: Profile, renamedFrom: String? = null) {
         if (value == profile && renamedFrom == null && result != null && !busy) return
         profile = value
@@ -141,6 +146,7 @@ class EditorModel(private val app: Application, private val saved: SavedStateHan
     }
 
     private fun runJob(keepPreview: Boolean = false, block: suspend () -> Unit) {
+        cancelShare()
         job?.cancel()
         if (!keepPreview) releaseResult()
         busy = true
@@ -165,7 +171,59 @@ class EditorModel(private val app: Application, private val saved: SavedStateHan
         }
     }
 
-    fun keepShared(file: File) { sharedFile = file }
+    fun prepareShare() {
+        val current = result?.file ?: return
+        if (busy || batchPosition != null || pendingShare != null) return
+        if (selection.size <= 1) {
+            pendingShare = listOf(current)
+            return
+        }
+        val inputs = selection.toList()
+        val previewIndex = selectionIndex
+        val settings = profile
+        batchPosition = 1
+        message = null
+        batchJob = viewModelScope.launch {
+            val generated = mutableListOf<File>()
+            var position = 1
+            try {
+                val files = withContext(worker) {
+                    inputs.mapIndexed { index, uri ->
+                        ensureActive()
+                        position = index + 1
+                        withContext(Dispatchers.Main.immediate) { batchPosition = position }
+                        if (index == previewIndex) current else {
+                            val source = importPhoto(app, uri)
+                            try { encodeForShare(app, source, settings).also(generated::add) }
+                            finally { source.file.delete() }
+                        }
+                    }
+                }
+                pendingShare = files
+                generated.clear()
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { ensureActive(); message = app.getString(R.string.batch_failed, position, inputs.size) }
+            catch (_: OutOfMemoryError) { ensureActive(); message = "Zu wenig Speicher für Bild $position. Bitte eine kleinere Bildkante wählen." }
+            finally {
+                if (isActive) batchPosition = null
+                withContext(NonCancellable + worker) { generated.forEach { it.delete() } }
+            }
+        }
+    }
+
+    fun finishShare(delivered: Boolean) {
+        val files = pendingShare ?: return
+        pendingShare = null
+        val preview = result?.file
+        if (delivered) sharedFile = preview
+        else viewModelScope.launch(worker) { files.filter { it != preview }.forEach { it.delete() } }
+    }
+
+    fun cancelShare() {
+        batchJob?.cancel()
+        batchPosition = null
+        finishShare(false)
+    }
     private fun releaseResult() {
         val old = result?.file
         result = null
@@ -187,6 +245,7 @@ class EditorModel(private val app: Application, private val saved: SavedStateHan
     }
 
     private fun clearCurrent() {
+        cancelShare()
         cancel()
         photo?.file?.let { old -> viewModelScope.launch(worker) { old.delete() } }
         photo = null

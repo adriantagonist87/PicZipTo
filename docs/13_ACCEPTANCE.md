@@ -83,3 +83,12 @@ Auf einem physischen Galaxy S24 Ultra bestätigte Android für `dev.piczipto.and
 - Android 17. Einzelnes JPG in der Release-App geöffnet. Bei aktivem Vergleich und beibehaltenem Zoom von 2560 auf 1280 Pixel umgestellt. Der direkt bediente Qualitätsregler änderte die gemessene Dateigröße. Prozesswiederherstellung, Speichern, Sharesheet und Prüfsumme des Originals geprüft.
 
 Die Bedienläufe sind mit `tools/emulator_smoke.py` wiederholbar. Für den Mehrfachtest `--probe --multi --compare --rotate` mit `label.heic` verwenden, für den Einzeltest `--compare` mit `label.jpg`.
+
+### Version 1.2.0
+
+- Android 14 und 17, jeweils ARM64. Alle zwölf Instrumentierungstests bestanden. Ein Stapel mit drei Bildern erhielt auf jedem JPG den vorgegebenen schwarzen Rahmen, den weißen Stempeltext und das PNG-Wasserzeichen. Ein absichtlich unlesbares viertes Bild führte zu einer Fehlermeldung mit Bildnummer. Die vorbereiteten zusätzlichen Dateien wurden entfernt. Abbruch und erneuter Start wurden geprüft.
+- Android-Systemdialog und Empfänger mit eigener UID. Auswahlen mit 3, 15 und 30 Bildern wurden ohne Blättern und ohne vorheriges Speichern geteilt. Der Empfänger öffnete jedes JPG, prüfte die eindeutigen URI-Freigaben und verglich die Farbmarkierungen mit der Auswahlreihenfolge. Im öffentlichen PicZipTo-Ordner kamen beim Teilen keine Dateien hinzu. Auch ein einzelnes JPG wurde übergeben und beim Empfänger anhand seiner Prüfsumme geprüft.
+- Die Zoomtasten wurden bei aktivem Vergleich bedient. Ein Bildschirmtest verglich die dargestellten Bildpixel beider Hälften vor und nach dem Wechsel von 100 auf 1.500 Prozent. Anschließend wurde auf 100 Prozent zurückgeschaltet.
+- Die Filterprüfung verglich geschärfte Originalpixel mit dem flächengewichteten Ergebnis nach der Verkleinerung, auch über Streifengrenzen hinweg. Geprüft wurden konstante Flächen, Farbkanaldifferenzen, lokale Kontrastgrenzen, gedrehte JPGs und HEIC. Ein synthetisches JPG mit 4000 × 3000 Pixeln wurde auf 1280 Pixel lange Kante reduziert. In jeweils einem Emulatorlauf dauerte Schärfen und Skalieren 197 ms (API 34) bzw. 215 ms (API 37). Diese Messung enthält die Bilddekodierung und schließt JPEG-Kodierung und Dateiversand aus.
+
+Der Kameralasttest ist mit `tools/emulator_smoke.py`, einer synthetischen Startdatei und `--probe --batch 30` wiederholbar. Der Testsender erzeugt die weiteren 29 Bilder jeweils mit 4000 × 3000 Pixeln.

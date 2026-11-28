@@ -73,3 +73,9 @@ Die Benutzeroberfläche muss ehrlich unterscheiden zwischen:
 - **geplant**, noch nicht auswählbar.
 
 Keine gefälschten Vergleichszahlen oder Prozentversprechen. Benchmarks dokumentieren Quelle, Gerätehardware, Encoder-Build, Bildsatz, Profil, Laufzeit und Dateigröße. Siehe `08_TEST_BENCHMARK.md`.
+
+## Optionale Schärfung in Version 1.2.0
+
+Die Einstellung gilt je Profil und für alle Bilder einer Freigabe. Der Filter ermittelt die Helligkeit der sRGB-Originalpixel, bewertet den lokalen Kontrast in einem Abstand von einem Pixel sowie in einem zweiten, vom Verkleinerungsfaktor abhängigen Abstand von zwei bis fünf Pixeln. Der Korrekturbetrag hat eine weiche Rauschschwelle. Lokale Helligkeitsextreme und der gemeinsame Spielraum der RGB-Kanäle begrenzen ihn. Die gleiche Korrektur für alle drei Kanäle erhält deren Differenzen.
+
+Die Verarbeitung erfolgt in Streifen mit überlappenden Filterrändern. Beim anschließenden Verkleinern gewichtet ein Flächenfilter jeden Quellpixel nach seinem Anteil am Zielpixel. Stempel, Rahmen, Logo und JPEG-Encoder arbeiten auf dem Ergebnis. Bei ausgeschalteter Schärfung nutzt die App die bestehende direkte Skalierung des Android-Decoders.

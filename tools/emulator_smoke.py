@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import re
 import subprocess
+import struct
 import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -19,8 +20,11 @@ parser.add_argument("--restore", action="store_true", help="Reopen the task afte
 parser.add_argument("--rotate", action="store_true", help="Check result across landscape rotation")
 parser.add_argument("--compare", action="store_true", help="Exercise the synchronized comparison and inline compression settings")
 parser.add_argument("--multi", action="store_true", help="Share two images through the test APK and Android chooser")
+parser.add_argument("--batch", type=int, choices=range(2, 41), metavar="N", help="Forward N images directly, without browsing or saving")
 args = parser.parse_args()
-if args.multi and not args.probe:
+count = args.batch or (2 if args.multi else 1)
+share_label = f"{count} Bilder teilen" if count > 1 else "Teilen"
+if count > 1 and not args.probe:
     parser.error("--multi requires --probe")
 base = [args.adb, "-s", args.serial]
 package = "dev.piczipto.android"
@@ -58,6 +62,21 @@ def chooser_target(name):
 def tap(node):
     x, y, x2, y2 = map(int, re.findall(r"\d+", node["bounds"]))
     shell("input", "tap", str((x+x2)//2), str((y+y2)//2))
+
+def pane_hashes(panes):
+    # The ARM64 test AVDs return packed RGBA pixels, preceded by a versioned header.
+    raw = adb("exec-out", "screencap")
+    width, height, fmt = struct.unpack_from("<III", raw)
+    offset = len(raw) - width * height * 4
+    assert fmt in (1, 2) and offset in (12, 16)
+    hashes = []
+    for x, y, right, bottom in panes:
+        digest = hashlib.sha256()
+        for row in range(y+4, bottom-4, 4):
+            start = offset + (row * width + x + 4)*4
+            digest.update(raw[start:start+(right-x-8)*4])
+        hashes.append(digest.digest())
+    return hashes
 
 def find_control(matches, down=True):
     for _ in range(10):
@@ -123,9 +142,9 @@ try:
         tap(wait_node(lambda n: n["text"] == "Downloads"))
         tap(wait_node(lambda n: n["text"] == filename or filename in n["content-desc"]))
         label("JPG-Vorschau")
-        extra = ["--es", "qaSecondFilename", second_name] if args.multi else []
+        extra = ["--es", "qaPrefix", second_name, "--ei", "qaCount", str(count)] if count > 1 else []
         shell("am", "start", "-n", args.probe_package+"/dev.piczipto.qa.ShareProbe", "-a", "dev.piczipto.qa.SEND",
-              "-t", "image/*" if args.multi else mime, "--eu", "android.intent.extra.STREAM", uri,
+              "-t", "image/*" if count > 1 else mime, "--eu", "android.intent.extra.STREAM", uri,
               "--grant-read-uri-permission", "-d", uri, *extra)
         tap(chooser_target("PicZipTo"))
     else:
@@ -133,8 +152,9 @@ try:
         shell("am", "start", "-n", package+"/.MainActivity", "-a", "android.intent.action.SEND",
               "-t", mime, "--eu", "android.intent.extra.STREAM", uri, "--grant-read-uri-permission", "-d", uri)
     label("JPG-Vorschau")
+    if count > 1:
+        label(f"Bild 1 von {count}")
     if args.multi:
-        label("Bild 1 von 2")
         tap(label("Weiter"))
         label("Bild 2 von 2")
         label("Fertiges JPG")
@@ -144,9 +164,9 @@ try:
     if args.compare:
         tap(label("Vergleichen"))
         label("Original")
-        label("1:1 JPG")
+        label("100 %")
         tap(label("Vergrößern"))
-        label("2,0×")
+        wait_node(lambda n: n["content-desc"].startswith("Zoom "))
         # The images expose their labels as descriptions, independently of the headers.
         pane = wait_node(lambda n: n["content-desc"] == "JPG")
         x, y, x2, y2 = map(int, re.findall(r"\d+", pane["bounds"]))
@@ -154,7 +174,7 @@ try:
         tap(find_control(lambda n: "▾" in n["text"] and (" px" in n["text"] or "Originalgröße" in n["text"])))
         tap(label("1280 px"))
         find_control(lambda n: "→ 1280 ×" in n["text"], down=False)
-        label("2,0×")
+        wait_node(lambda n: n["content-desc"].startswith("Zoom "))
         previous = find_control(lambda n: " · Q " in n["text"] and " ms" in n["text"], down=False)["text"]
         previous_quality = int(re.search(r" · Q (\d+)", previous)[1])
         slider = find_control(lambda n: n["content-desc"] in ("JPEG-Qualität", "Jpegli-Qualität"))
@@ -162,8 +182,27 @@ try:
         fraction = .18 if previous_quality > 65 else .82
         shell("input", "tap", str(int(x + (x2-x)*fraction)), str((y+y2)//2))
         find_control(lambda n: " · Q " in n["text"] and f" · Q {previous_quality} · " not in n["text"], down=False)
-        label("2,0×")
-        tap(label("1:1 JPG"))
+        wait_node(lambda n: n["content-desc"].startswith("Zoom "))
+        tap(label("100 %"))
+        label("Zoom 100 %")
+        panes = [list(map(int, re.findall(r"\d+", wait_node(lambda n: n["content-desc"] == name)["bounds"])))
+                 for name in ("Original", "JPG")]
+        normal = pane_hashes(panes)
+        tap(label("1.500 %"))
+        label("Zoom 1500 %")
+        for _ in range(12):
+            enlarged = pane_hashes(panes)
+            if all(a != b for a, b in zip(normal, enlarged)):
+                break
+            time.sleep(.2)
+        else:
+            raise AssertionError("Zoom did not change the actual pixels of both panes")
+        tap(wait_node(lambda n: n["text"] == "100 %"))
+        label("Zoom 100 %")
+        sharpening = find_control(lambda n: n["text"].strip(" ▾") in ("Aus", "Leicht", "Mittel", "Stark") and "▾" in n["text"])
+        tap(sharpening)
+        tap(label("Mittel"))
+        label("Mittel  ▾")
         wait_node(lambda n: n["content-desc"] == "Original")
     if args.photo_gps:
         present = lambda n: "GPS vorhanden" in n["text"]
@@ -191,9 +230,9 @@ try:
         try:
             shell("settings", "put", "system", "accelerometer_rotation", "0")
             shell("settings", "put", "system", "user_rotation", "1")
-            label("Teilen")
+            label(share_label)
             shell("settings", "put", "system", "user_rotation", "0")
-            label("Teilen")
+            label(share_label)
         finally:
             for key, value in [("user_rotation", original_rotation), ("accelerometer_rotation", original_auto)]:
                 if value == "null": shell("settings", "delete", "system", key)
@@ -203,32 +242,41 @@ try:
                      "--where", "\"relative_path='Pictures/PicZipTo/'\"")
         return set(re.findall(r"_id=(\d+), _display_name=PicZipTo-", rows))
     before = saved_rows()
-    tap(label("Speichern"))
-    # A new, independently readable MediaStore row must appear.
-    saved = ""
-    for _ in range(30):
-        new = saved_rows() - before
-        if len(new) == 1:
-            saved = collection + "/" + new.pop()
-            break
-        time.sleep(.2)
-    assert saved
-    output = adb("exec-out", "content", "read", "--uri", saved)
-    assert output[:2] == b"\xff\xd8" and output[-2:] == b"\xff\xd9"
-    tap(label("Teilen"))
-    wait_node(lambda n: "resolver" in n["package"] or n["package"] == "android" and "chooser" in n["resource-id"])
+    output = b""
+    saved = None
+    if not args.batch:
+        tap(label("Bild speichern" if count > 1 else "Speichern"))
+        # A new, independently readable MediaStore row must appear.
+        saved = ""
+        for _ in range(30):
+            new = saved_rows() - before
+            if len(new) == 1:
+                saved = collection + "/" + new.pop()
+                break
+            time.sleep(.2)
+        assert saved
+        output = adb("exec-out", "content", "read", "--uri", saved)
+        assert output[:2] == b"\xff\xd8" and output[-2:] == b"\xff\xd9"
+    public_before_share = saved_rows()
+    tap(label(share_label))
+    wait_node(lambda n: "resolver" in n["package"] or n["package"] == "android" and "chooser" in n["resource-id"], timeout=120 if count > 1 else 30)
     if args.probe:
         tap(chooser_target("PicZipTo QA"))
-        label("QA " + hashlib.sha256(output).hexdigest())
+        prefix = f"QA {count} JPG " if count > 1 else "QA "
+        if saved:
+            label(prefix + hashlib.sha256(output).hexdigest())
+        else:
+            wait_node(lambda n: n["text"].startswith(prefix) and len(n["text"]) == len(prefix) + 64)
+        assert saved_rows() == public_before_share
     assert hashlib.sha256(adb("exec-out", "content", "read", "--uri", uri)).digest() == hashlib.sha256(source).digest()
-    action = "ACTION_SEND_MULTIPLE" if args.multi else "ACTION_SEND"
-    print(args.serial, mime, action, "picker, preview, MediaStore, Sharesheet and original SHA-256 passed;", len(output), "output bytes")
+    action = "ACTION_SEND_MULTIPLE" if count > 1 else "ACTION_SEND"
+    print(args.serial, mime, action, count, "JPG(s), chooser, grants and original SHA-256 passed")
     shell("input", "keyevent", "KEYCODE_BACK")
     # Only remove the synthetic rows created by this test.
-    shell("content", "delete", "--uri", saved)
+    if saved: shell("content", "delete", "--uri", saved)
 finally:
     shell("content", "delete", "--uri", uri)
-    if args.multi:
-        shell("content", "delete", "--uri", collection, "--where", "\"_display_name='" + second_name + "'\"")
+    if count > 1:
+        shell("content", "delete", "--uri", collection, "--where", "\"_display_name LIKE '" + second_name + "-%.jpg'\"")
     if args.probe:
         shell("rm", picker_file)

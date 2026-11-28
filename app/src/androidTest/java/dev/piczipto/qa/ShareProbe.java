@@ -1,15 +1,30 @@
 package dev.piczipto.qa;
 
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ComponentName;
+import android.content.ContentValues;
 import android.content.Intent;
+import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.provider.MediaStore;
 import android.widget.TextView;
-import java.io.InputStream;
-import java.security.MessageDigest;
 
-/** Test APK only. Reads an actual temporary grant in a separate application UID. */
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+
+/** Independent sender/recipient UID for exercising grants through the Android chooser. */
 public class ShareProbe extends Activity {
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
@@ -18,58 +33,99 @@ public class ShareProbe extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        if (state != null && "dev.piczipto.qa.SEND".equals(getIntent().getAction())) return;
         TextView status = new TextView(this);
         setContentView(status);
-        Uri uri = getIntent().getParcelableExtra(Intent.EXTRA_STREAM);
-        if ("dev.piczipto.qa.SEND".equals(getIntent().getAction())) {
-            String secondName = getIntent().getStringExtra("qaSecondFilename");
-            boolean multiple = secondName != null;
-            Intent send = new Intent(multiple ? Intent.ACTION_SEND_MULTIPLE : Intent.ACTION_SEND)
-                    .setType(getIntent().getType()).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            android.content.ClipData clip = android.content.ClipData.newRawUri("fixture", uri);
-            if (multiple) {
-                Uri second;
-                android.content.ContentValues values = new android.content.ContentValues();
-                values.put("_display_name", secondName);
-                values.put("mime_type", "image/jpeg");
-                values.put("relative_path", "Pictures/PicZipTo-QA");
-                second = getContentResolver().insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
-                try (InputStream in = getAssets().open("label.jpg");
-                     java.io.OutputStream out = getContentResolver().openOutputStream(second)) {
-                    byte[] buffer = new byte[8192];
-                    for (int count; (count = in.read(buffer)) != -1; ) out.write(buffer, 0, count);
-                } catch (java.io.IOException failure) {
-                    getContentResolver().delete(second, null, null);
-                    status.setText("QA fixture failed");
-                    return;
-                }
-                send.putParcelableArrayListExtra(Intent.EXTRA_STREAM, new java.util.ArrayList<>(java.util.Arrays.asList(uri, second)));
-                clip.addItem(new android.content.ClipData.Item(second));
-            } else {
-                send.putExtra(Intent.EXTRA_STREAM, uri);
-            }
-            send.setClipData(clip);
-            Intent chooser = Intent.createChooser(send, null);
-            chooser.putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, new android.content.ComponentName[]{
-                    new android.content.ComponentName("dev.piczipto.android.debug", "dev.piczipto.android.MainActivity")});
-            startActivityForResult(chooser, 1);
-            return;
-        }
         new Thread(() -> {
             try {
-                MessageDigest digest = MessageDigest.getInstance("SHA-256");
-                try (InputStream input = getContentResolver().openInputStream(uri)) {
-                    byte[] buf = new byte[8192];
-                    int count;
-                    while ((count = input.read(buf)) != -1) digest.update(buf, 0, count);
+                if ("dev.piczipto.qa.SEND".equals(getIntent().getAction())) sendFixture();
+                else {
+                    String report = verifyReceived();
+                    runOnUiThread(() -> status.setText(report));
                 }
-                try (InputStream input = getContentResolver().openInputStream(uri)) {
-                    if (BitmapFactory.decodeStream(input) == null) throw new IllegalStateException();
-                }
-                StringBuilder text = new StringBuilder("QA ");
-                for (byte b : digest.digest()) text.append(String.format(java.util.Locale.ROOT, "%02x", b));
-                runOnUiThread(() -> status.setText(text));
-            } catch (Exception failure) { runOnUiThread(() -> status.setText("QA read failed")); }
+            } catch (Exception failure) { runOnUiThread(() -> status.setText("QA failed: " + failure.getClass().getSimpleName())); }
         }).start();
+    }
+
+    private void sendFixture() throws Exception {
+        int count = getIntent().getIntExtra("qaCount", 1);
+        ArrayList<Uri> streams = new ArrayList<>();
+        Uri first = getIntent().getParcelableExtra(Intent.EXTRA_STREAM);
+        streams.add(first);
+        for (int i = 1; i < count; i++) {
+            ContentValues values = new ContentValues();
+            values.put("_display_name", getIntent().getStringExtra("qaPrefix") + "-" + i + ".jpg");
+            values.put("mime_type", "image/jpeg");
+            values.put("relative_path", "Pictures/PicZipTo-QA");
+            Uri uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+            Bitmap sample = Bitmap.createBitmap(4000, 3000, Bitmap.Config.ARGB_8888);
+            sample.eraseColor(fixtureColor(i));
+            Canvas canvas = new Canvas(sample);
+            Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            paint.setColor(Color.WHITE);
+            paint.setTextSize(36f);
+            for (int y = 80; y < 1300; y += 64) {
+                canvas.drawLine(32, y, 3400, y, paint);
+                canvas.drawText("PicZipTo " + i, 40, y-5, paint);
+            }
+            try (OutputStream out = getContentResolver().openOutputStream(uri)) {
+                if (!sample.compress(Bitmap.CompressFormat.JPEG, 96, out)) throw new IllegalStateException();
+            } finally { sample.recycle(); }
+            streams.add(uri);
+        }
+        Intent send = new Intent(count > 1 ? Intent.ACTION_SEND_MULTIPLE : Intent.ACTION_SEND)
+                .setType(getIntent().getType()).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        if (count > 1) send.putParcelableArrayListExtra(Intent.EXTRA_STREAM, streams);
+        else send.putExtra(Intent.EXTRA_STREAM, first);
+        ClipData clip = ClipData.newRawUri("fixtures", first);
+        for (int i = 1; i < count; i++) clip.addItem(new ClipData.Item(streams.get(i)));
+        send.setClipData(clip);
+        Intent chooser = Intent.createChooser(send, null);
+        chooser.putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, new ComponentName[]{
+                new ComponentName("dev.piczipto.android.debug", "dev.piczipto.android.MainActivity")});
+        runOnUiThread(() -> startActivityForResult(chooser, 1));
+    }
+
+    private static int fixtureColor(int index) {
+        return Color.rgb(48 + index % 5 * 32, 48 + index / 5 % 8 * 20, 140);
+    }
+
+    private String verifyReceived() throws Exception {
+        Intent intent = getIntent();
+        boolean multi = Intent.ACTION_SEND_MULTIPLE.equals(intent.getAction());
+        List<Uri> uris = multi ? intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM)
+                : Collections.singletonList(intent.getParcelableExtra(Intent.EXTRA_STREAM));
+        ClipData clip = intent.getClipData();
+        if (!"image/jpeg".equals(intent.getType()) || clip == null || uris == null || clip.getItemCount() != uris.size()
+                || new HashSet<>(uris).size() != uris.size()) throw new IllegalStateException("attachments");
+        String firstHash = "";
+        for (int i = 0; i < uris.size(); i++) {
+            Uri uri = uris.get(i);
+            if (!uri.equals(clip.getItemAt(i).getUri()) || !"dev.piczipto.android.exports".equals(uri.getAuthority()))
+                throw new IllegalStateException("grant");
+            try (InputStream in = getContentResolver().openInputStream(uri)) {
+                BitmapFactory.Options options = new BitmapFactory.Options();
+                Bitmap image = BitmapFactory.decodeStream(in, null, options);
+                if (image == null || !"image/jpeg".equals(options.outMimeType)) throw new IllegalStateException("JPG");
+                if (i > 0) {
+                    int actual = image.getPixel(image.getWidth()/2, image.getHeight()/2);
+                    int expected = fixtureColor(i);
+                    if (Math.abs(Color.red(actual)-Color.red(expected)) > 8 || Math.abs(Color.green(actual)-Color.green(expected)) > 8)
+                        throw new IllegalStateException("order");
+                }
+                image.recycle();
+            }
+            if (i == 0) {
+                MessageDigest digest = MessageDigest.getInstance("SHA-256");
+                try (InputStream in = getContentResolver().openInputStream(uri)) {
+                    byte[] buf = new byte[8192];
+                    for (int n; (n = in.read(buf)) != -1;) digest.update(buf, 0, n);
+                }
+                StringBuilder hash = new StringBuilder();
+                for (byte b : digest.digest()) hash.append(String.format(Locale.ROOT, "%02x", b));
+                firstHash = hash.toString();
+            }
+        }
+        return multi ? "QA " + uris.size() + " JPG " + firstHash : "QA " + firstHash;
     }
 }

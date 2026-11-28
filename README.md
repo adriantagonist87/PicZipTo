@@ -7,9 +7,11 @@ PicZipTo verkleinert JPG-, HEIC-, PNG- und WebP-Bilder für Dokumentation, E-Mai
 ## Installieren und verwenden
 
 1. Im [aktuellen GitHub-Release](https://github.com/adriantagonist87/PicZipTo/releases/latest) die APK herunterladen und auf Android öffnen. Android fragt bei Bedarf nach der Installationsfreigabe für die verwendete Quelle.
-2. In der Galerie ein oder mehrere Bilder auswählen und **Teilen → PicZipTo** antippen. Bei einer Mehrfachfreigabe mit **Weiter** und **Zurück** zwischen den Bildern wechseln. Ein einzelnes Foto lässt sich auch direkt in der App öffnen.
-3. Profil, Bildkante, Qualität, Encoder und Zielgröße direkt unter der Vorschau ändern. **Vergleichen** zeigt links das Original und rechts das neu berechnete JPG. In einer der beiden Hälften mit zwei Fingern zoomen oder mit einem Finger verschieben. **1:1 JPG** zeigt einen Ausgabepixel pro Bildschirmpixel. Die zusätzliche Stempelleiste ist in der **JPG-Vorschau** sichtbar.
-4. **Speichern** legt für das aktuelle Bild eine neue Datei in `Pictures/PicZipTo` an. **Teilen** übergibt das fertige JPG über das Android-Teilen-Menü an eine andere App.
+2. In der Galerie alle gewünschten Fotos markieren und **Teilen → PicZipTo** wählen. PicZipTo zeigt das erste Bild mit dem aktiven Profil.
+3. Wenn die Einstellungen passen, direkt **3 Bilder teilen** (bzw. die angezeigte Anzahl) antippen und die Ziel-App wählen. PicZipTo komprimiert und stempelt die gesamte Auswahl und übergibt alle JPGs zusammen in der ursprünglichen Reihenfolge. Die temporären Dateien liegen im privaten App-Cache.
+4. **Weiter** und **Zurück** dienen zur Kontrolle einzelner Bilder. **Bild speichern** legt das angezeigte JPG auf Wunsch in `Pictures/PicZipTo` ab.
+
+Unter der Vorschau lassen sich Profil, Bildkante, Qualität, Schärfung, Encoder und Zielgröße ändern. **Vergleichen** zeigt links das Original und rechts das fertige JPG. Beide Ausschnitte lassen sich gemeinsam zoomen und verschieben. **100 %** entspricht einem Bildschirmpixel pro JPG-Pixel. **1.500 %** zeigt denselben Ausschnitt mit fünfzehnfacher Pixelvergrößerung. Die Beschriftungsleiste ist in der **JPG-Vorschau** sichtbar.
 
 ## Profile und Bildausgabe
 
@@ -23,6 +25,8 @@ PicZipTo verkleinert JPG-, HEIC-, PNG- und WebP-Bilder für Dokumentation, E-Mai
 Änderungen direkt in der Umwandlung wirken sofort und werden im aktiven Profil gespeichert. Unter **Einstellungen** lassen sich Profile außerdem duplizieren und zurücksetzen. Eigene Profile können umbenannt werden. **Übernehmen** speichert die Einstellungen. Die gewählte Bildkante begrenzt das Foto, eine Beschriftungsleiste kommt zur Höhe hinzu. Kleine Fotos behalten ihre Auflösung.
 
 Im manuellen Modus genügt ein Encode. Im Zielgrößenmodus sind 1 KB bis 100 MB zulässig, dezimal gerechnet. Die App misst bis zu acht JPEG-Kandidaten und wählt die höchste passende getestete Qualität. Die Mindestqualität und Auflösung bleiben wirksam. Ein unerreichbares Ziel wird mit der tatsächlichen Ergebnisgröße angezeigt. Auf Geräten ohne Jpegli übernimmt Android-JPEG. Die Ergebnisansicht nennt den verwendeten Encoder.
+
+**Schärfen vor dem Verkleinern** bietet die Stufen Aus, Leicht, Mittel und Stark. Der Filter verstärkt lokale Helligkeitsdetails im Original auf zwei Größenstufen. Eine Rauschschwelle und lokale Kontrastgrenzen begrenzen die Verstärkung. Anschließend werden die Pixel auf die Zielgröße gemittelt und Stempel bzw. Logo aufgebracht. Die Einstellung wird je Profil gespeichert. Bestehende Profile starten mit ausgeschalteter Schärfung.
 
 **Stempel** können Aufnahmedatum, Uhrzeit, GPS, Dateinamen, Kameradaten, Freitext und ein eigenes transparentes PNG enthalten. Zur Auswahl stehen vier Ecken oder eine zusätzliche Beschriftungsleiste mit weißer Schrift auf Schwarz. Die alternative helle Darstellung kann im Profil gewählt werden. Fehlende Metadaten werden ausgelassen. GPS ist ab Werk ausgeschaltet. Sichtbar eingebrannte Koordinaten bleiben in den Bildpixeln. Eingabe-EXIF wird beim Export verworfen. Der Export verwendet SDR/sRGB. HEIC-Unterstützung hängt vom Systemdecoder ab.
 

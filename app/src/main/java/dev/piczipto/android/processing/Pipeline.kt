@@ -25,15 +25,42 @@ fun memoryCheck(width: Int, height: Int) {
 
 suspend fun process(context: Context, source: SourcePhoto, profile: Profile): ResultPhoto {
     val start = SystemClock.elapsedRealtime()
-    val rendered = renderPhoto(context, source, profile)
-    val bitmap = rendered.bitmap
+    val job = currentCoroutineContext()
+    val rendered = renderPhoto(context, source, profile, checkActive = job::ensureActive)
+    val size = Dimensions(rendered.bitmap.width, rendered.bitmap.height)
+    val encoded = encodeJpeg(context, rendered.bitmap, profile)
+    val file = encoded.file
+    try {
+        val preview = ImageDecoder.decodeBitmap(ImageDecoder.createSource(file)) { decoder, info, _ ->
+            val fit = Dimensions(info.size.width, info.size.height).fit(1440)
+            decoder.setTargetSize(fit.width, fit.height)
+            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+        }
+        currentCoroutineContext().ensureActive()
+        return ResultPhoto(file, preview, rendered.original, size, rendered.original.fit(profile.edge),
+            source.file.length(), SystemClock.elapsedRealtime() - start, encoded.encoder,
+            encoded.choice.quality, encoded.choice.targetMet, encoded.choice.attempts)
+    } catch (error: Throwable) {
+        file.delete()
+        throw error
+    }
+}
+
+internal suspend fun encodeForShare(context: Context, source: SourcePhoto, profile: Profile): File {
+    val job = currentCoroutineContext()
+    val rendered = renderPhoto(context, source, profile, checkActive = job::ensureActive)
+    return encodeJpeg(context, rendered.bitmap, profile).file
+}
+
+private data class Encoded(val file: File, val encoder: String, val choice: QualityResult)
+
+private suspend fun encodeJpeg(context: Context, bitmap: Bitmap, profile: Profile): Encoded {
     val dir = File(context.cacheDir, "exports").apply { mkdirs() }
     val prefix = profile.outputName.trim().filter { it.isLetterOrDigit() || it in " _-" }.take(48).trim().ifEmpty { "PicZipTo" }
     val file = File.createTempFile(prefix + "-Foto-", ".jpg", dir)
     val trial = File.createTempFile("trial-", ".tmp", File(context.cacheDir, "scratch").apply { mkdirs() })
     try {
         currentCoroutineContext().ensureActive()
-        val size = Dimensions(bitmap.width, bitmap.height)
         val encoder = selectEncoder(profile.native, profile.native && Jpegli.available)
         val choice = chooseQuality(profile.quality, profile.minimum, profile.targetBytes, { quality ->
             currentCoroutineContext().ensureActive()
@@ -42,15 +69,8 @@ suspend fun process(context: Context, source: SourcePhoto, profile: Profile): Re
             trial.length()
         }, { Files.move(trial.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING) })
         currentCoroutineContext().ensureActive()
-        val preview = ImageDecoder.decodeBitmap(ImageDecoder.createSource(file)) { decoder, info, _ ->
-            val fit = Dimensions(info.size.width, info.size.height).fit(1440)
-            decoder.setTargetSize(fit.width, fit.height)
-            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-        }
-        currentCoroutineContext().ensureActive()
-        return ResultPhoto(file, preview, rendered.original, size, rendered.original.fit(profile.edge), source.file.length(), SystemClock.elapsedRealtime() - start,
-            if (profile.native && encoder === AndroidJpeg) "Android-JPEG (Fallback)" else encoder.label,
-            choice.quality, choice.targetMet, choice.attempts)
+        val label = if (profile.native && encoder === AndroidJpeg) "Android-JPEG (Fallback)" else encoder.label
+        return Encoded(file, label, choice)
     } catch (error: Throwable) {
         file.delete()
         throw error

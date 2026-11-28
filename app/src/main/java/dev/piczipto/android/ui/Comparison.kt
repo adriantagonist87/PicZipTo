@@ -14,6 +14,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
@@ -55,14 +56,17 @@ private fun halfExtent(pixels: Int, imagePixels: Int, scale: Float) =
 
 @Composable fun Comparison(source: File, result: ResultPhoto, modifier: Modifier = Modifier) {
     var viewport by remember { mutableStateOf(IntSize.Zero) }
-    var zoom by rememberSaveable(source.name) { mutableFloatStateOf(1f) }
+    var requestedZoom by rememberSaveable(source.name) { mutableFloatStateOf(1f) }
     var centerX by rememberSaveable(source.name) { mutableFloatStateOf(.5f) }
     var centerY by rememberSaveable(source.name) { mutableFloatStateOf(.5f) }
     val original = result.original
     val fit = minOf(viewport.width.toFloat() / original.width, viewport.height.toFloat() / original.height)
     val pixelZoom = if (fit > 0f) result.photoSize.width.toFloat() / original.width / fit else 1f
     val minZoom = minOf(1f, pixelZoom)
-    val maxZoom = maxOf(8f, 2f / fit.coerceAtLeast(.00001f))
+    val maxZoom = 15f * pixelZoom
+    val zoom by remember(source.name, minZoom, maxZoom) {
+        derivedStateOf { requestedZoom.coerceIn(minZoom, maxZoom) }
+    }
     val changeView = { centroid: Offset, pan: Offset, factor: Float ->
         if (fit > 0) {
             val nextZoom = (zoom * factor).coerceIn(minZoom, maxZoom)
@@ -74,7 +78,7 @@ private fun halfExtent(pixels: Int, imagePixels: Int, scale: Float) =
             val dy = centroid.y - viewport.height / 2f
             centerX = (centerX + (dx / oldScale - (dx + pan.x) / newScale) / original.width).coerceIn(halfW, 1f - halfW)
             centerY = (centerY + (dy / oldScale - (dy + pan.y) / newScale) / original.height).coerceIn(halfH, 1f - halfH)
-            zoom = nextZoom
+            requestedZoom = nextZoom
         }
     }
     val transform by rememberUpdatedState(changeView)
@@ -115,7 +119,8 @@ private fun halfExtent(pixels: Int, imagePixels: Int, scale: Float) =
                         val bitmap = images?.let { if (left) it.first else it.second }
                         if (bitmap != null) Image(bitmap.asImageBitmap(), label, Modifier
                             .fillMaxWidth((original.width * fit * zoom / viewport.width.coerceAtLeast(1)).coerceIn(0f, 1f))
-                            .fillMaxHeight((original.height * fit * zoom / viewport.height.coerceAtLeast(1)).coerceIn(0f, 1f)))
+                            .fillMaxHeight((original.height * fit * zoom / viewport.height.coerceAtLeast(1)).coerceIn(0f, 1f)),
+                            filterQuality = if (zoom >= pixelZoom) FilterQuality.None else FilterQuality.Low)
                         else if (failed) Text(stringResource(R.string.comparison_error), style = MaterialTheme.typography.bodySmall)
                         else CircularProgressIndicator(Modifier.size(22.dp))
                     }
@@ -126,12 +131,16 @@ private fun halfExtent(pixels: Int, imagePixels: Int, scale: Float) =
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { changeView(middle, Offset.Zero, .5f) }, enabled = zoom > minZoom,
                 modifier = Modifier.semanticsLabel(stringResource(R.string.zoom_out))) { Text("−") }
-            Text(String.format(Locale.GERMANY, "%.1f×", zoom))
+            val percent = (zoom / pixelZoom * 100).roundToInt()
+            Text(String.format(Locale.GERMANY, "%,d %%", percent), Modifier.semanticsLabel("Zoom $percent %"))
             TextButton(onClick = { changeView(middle, Offset.Zero, 2f) }, enabled = zoom < maxZoom,
                 modifier = Modifier.semanticsLabel(stringResource(R.string.zoom_in))) { Text("+") }
             TextButton(onClick = {
                 if (fit > 0) changeView(middle, Offset.Zero, pixelZoom / zoom)
             }) { Text(stringResource(R.string.actual_pixels)) }
+            TextButton(onClick = { if (fit > 0) changeView(middle, Offset.Zero, maxZoom / zoom) }) {
+                Text(stringResource(R.string.zoom_max))
+            }
         }
     }
 }

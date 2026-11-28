@@ -12,12 +12,26 @@ import kotlin.math.roundToInt
 
 data class Rendered(val bitmap: Bitmap, val original: Dimensions)
 
-fun renderPhoto(context: Context, source: SourcePhoto, p: Profile, previewEdge: Int? = null): Rendered {
+fun renderPhoto(context: Context, source: SourcePhoto, p: Profile, previewEdge: Int? = null,
+                checkActive: () -> Unit = {}): Rendered {
+    val edge = if (previewEdge == null) p.edge else if (p.edge == 0) previewEdge else minOf(previewEdge, p.edge)
+    val decoded = if (p.sharpening > 0) sharpenBeforeResize(source, edge, p.sharpening, checkActive)
+        else decodePhoto(source, edge)
+    val bitmap = decoded.bitmap
+    try {
+        checkActive()
+        val output = if (p.placement == Placement.OFF) bitmap else drawStamp(context, bitmap, p, stampText(p, source.metadata))
+        if (output !== bitmap) bitmap.recycle()
+        return Rendered(output, decoded.original)
+    } catch (e: Throwable) { bitmap.recycle(); throw e }
+}
+
+private fun decodePhoto(source: SourcePhoto, edge: Int): Rendered {
     var original = Dimensions(1, 1)
     val bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(source.file)) { decoder, info, _ ->
         require(info.mimeType in setOf("image/jpeg", "image/heic", "image/heif", "image/png", "image/webp")) { "Bitte ein JPG, PNG, WebP oder unterstütztes HEIC/HEIF wählen." }
         original = Dimensions(info.size.width, info.size.height)
-        val size = original.fit(p.edge).let { if (previewEdge != null) it.fit(previewEdge) else it }
+        val size = original.fit(edge)
         memoryCheck(size.width, size.height)
         decoder.setTargetSize(size.width, size.height)
         decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
@@ -30,9 +44,7 @@ fun renderPhoto(context: Context, source: SourcePhoto, p: Profile, previewEdge: 
             Canvas(bitmap).drawColor(Color.WHITE, PorterDuff.Mode.DST_OVER)
             bitmap.setHasAlpha(false)
         }
-        val output = if (p.placement == Placement.OFF) bitmap else drawStamp(context, bitmap, p, stampText(p, source.metadata))
-        if (output !== bitmap) bitmap.recycle()
-        return Rendered(output, original)
+        return Rendered(bitmap, original)
     } catch (e: Throwable) { bitmap.recycle(); throw e }
 }
 
