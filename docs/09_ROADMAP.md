@@ -95,3 +95,5 @@ Editor und HEIC, Jpegli auf ARM64, Zielgrößensuche und Release-Prüfung wurden
 ### Wartung 1.0.1
 
 Import geteilter Fotos um den optionalen Originalzugriff für EXIF-GPS erweitert. Der Ablauf für Freigabe und Ablehnung ist im Release-Protokoll beschrieben.
+
+Stabile GitHub-Releases werden auf dem zugeordneten Galaxy S24 per WLAN bereitgestellt. Der Abgleich der vorhandenen Version 1.0.1 ist in der [Abnahme](13_ACCEPTANCE.md#wlan-verteilung) dokumentiert.

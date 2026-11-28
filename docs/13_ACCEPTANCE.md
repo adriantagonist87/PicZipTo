@@ -71,3 +71,7 @@ Bei nicht erfülltem Gate notieren: `Was scheitert? Auf welcher Hardware/Version
 ### Nachprüfung P-05 und P-09 für 1.0.1
 
 Ein synthetisches JPG mit GPS über eine fremde MediaStore-URI öffnen, die Aufnahmeort-Freigabe erteilen und in derselben Vorschau „GPS vorhanden“ prüfen. Ablehnung und erneuten Import mit bereits erteilter Berechtigung separat prüfen. [Nachweis](RELEASE_QA.md#gps-korrektur-in-101)
+
+### WLAN-Verteilung
+
+Auf einem physischen Galaxy S24 Ultra bestätigte Android für `dev.piczipto.android` die Version 1.0.1 mit Versionscode 2. Der macOS-Hintergrunddienst bestätigte die Übereinstimmung der installierten APK mit der SHA-256-Prüfsumme des stabilen GitHub-Releases. Der Installationspfad für eine neuere Version wurde mit simuliertem Gerät geprüft. Der erste Versionswechsel auf dem Telefon steht beim nächsten stabilen Release an.
