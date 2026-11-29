@@ -27,10 +27,8 @@ parser.add_argument("--automatic", action="store_true", help="Enable automatic s
 parser.add_argument("--compare", action="store_true", help="Exercise the synchronized comparison and inline compression settings")
 parser.add_argument("--multi", action="store_true", help="Share two images through the test APK and Android chooser")
 parser.add_argument("--batch", type=int, choices=range(2, 41), metavar="N", help="Forward N images directly, without browsing or saving")
-parser.add_argument("--export-menu", action="store_true", help="Exercise the manual action menu, cancel the overwrite warning and share via the fourth option")
+parser.add_argument("--export-menu", action="store_true", help="Check the four export actions before forwarding a manual or automatic selection")
 args = parser.parse_args()
-if args.export_menu and args.automatic:
-    parser.error("--export-menu exercises manual sharing")
 extension = {"JPG": "jpg", "JPEG XL": "jxl"}[args.format]
 output_mime = "image/jpeg" if extension == "jpg" else "image/" + extension
 if args.capture_exif and extension != "jpg" and not args.exiftool:
@@ -68,6 +66,19 @@ def wait_node(matches, timeout=30):
 
 def label(value, timeout=30):
     return wait_node(lambda n: value in (n["text"], n["content-desc"]), timeout)
+
+def share_from_export_menu():
+    label("Aktion für die Auswahl", timeout=120)
+    label("Ziel auswählen")
+    label("Standardpfad verwenden")
+    tap(label("Originalfotos überschreiben"))
+    label("Ja, überschreiben")
+    tap(label("Abbrechen"))
+    if args.automatic:
+        label("Aktion für die Auswahl")
+    else:
+        tap(label(share_label))
+    tap(label("Teilen"))
 
 def chooser_target(name):
     try:
@@ -208,8 +219,8 @@ try:
         previous_format = configure_format(args.format)
     if args.affixes:
         configure_affixes(*args.affixes)
-    if args.export_menu:
-        previous_menu = export_switch("Filepicker beim Teilen aufrufen", True)
+    if args.export_menu or args.automatic:
+        previous_menu = export_switch("Filepicker beim Teilen aufrufen", args.export_menu)
     if args.automatic:
         previous_automatic = export_switch("Automatisch weiterteilen", True)
         original_rows = saved_rows()
@@ -257,6 +268,8 @@ try:
               "-t", mime, "--eu", "android.intent.extra.STREAM", uri, "--grant-read-uri-permission", "-d", uri)
     if args.automatic:
         # The SAF picker above still opened the editor; this incoming share must skip it.
+        if args.export_menu:
+            share_from_export_menu()
         tap(chooser_target("PicZipTo QA"))
         prefix = f"QA {count} {extension.upper()} " if count > 1 else "QA "
         wait_node(lambda n: n["text"].startswith(prefix) and len(n["text"]) == len(prefix) + 64)
@@ -396,13 +409,7 @@ try:
     public_before_share = saved_rows()
     tap(label(share_label))
     if args.export_menu:
-        label("Ziel auswählen")
-        label("Standardpfad verwenden")
-        tap(label("Originalfotos überschreiben"))
-        label("Ja, überschreiben")
-        tap(label("Abbrechen"))
-        tap(label(share_label))
-        tap(label("Teilen"))
+        share_from_export_menu()
     wait_node(lambda n: "resolver" in n["package"] or n["package"] == "android" and "chooser" in n["resource-id"], timeout=120 if count > 1 else 30)
     if args.probe:
         tap(chooser_target("PicZipTo QA"))

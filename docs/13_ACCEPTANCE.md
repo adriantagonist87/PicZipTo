@@ -171,3 +171,9 @@ Gerätetests mit `./gradlew connectedDebugAndroidTest`. Der manuelle Stapelversa
 - In der signierten App ließ sich die Wurzel des gemeinsamen Gerätespeichers als Standardordner auswählen. Zwei Exporte derselben drei JPGs ergaben sechs vollständige Dateien. Die Prüfsummen beider Stapel stimmten paarweise überein. Ein einmalig ausgewählter Unterordner erhielt ebenfalls alle drei Bilder. Nach dem Neustart landete ein Einzelbild wieder im zuvor festgelegten Hauptverzeichnis.
 - In der Downloads-Sammlung wurden JPG und JPEG XL ohne Sonderzugriff mit den erwarteten Bytes gespeichert. Die Tests prüfen außerdem Namenskollisionen, Fehler beim Kopieren sowie die Übernahme vorhandener Ordnerfreigaben und die Sicherung des gewählten Pfads in der JSON-Datei.
 - Je 28 Instrumentierungstests bestanden auf ARM64-Emulatoren mit Android 14 und 17. Acht JVM-Tests, Release-Build und Lint bestanden. `apksigner verify` bestätigte das Release-Zertifikat, `zipalign -c -P 16 4` die Ausrichtung der APK.
+
+### Version 1.6.1
+
+- Mit beiden Exportschaltern aktiv erschien das Vier-Aktionen-Popup nach der automatischen Verarbeitung. Android 17 übergab drei JPGs, Android 14 ein JPEG XL über **Teilen** an eine separate Empfänger-App. Auf beiden Emulatoren ließ sich die Überschreibwarnung abbrechen und anschließend im Popup weiterarbeiten.
+- Ein Instrumentierungstest änderte eines von zwei Originalen nach der Verarbeitung. Der Überschreibversuch wurde vor dem ersten Schreibzugriff abgewiesen. Nach Wiederherstellung der Quelle konnte derselbe Stapel beide Originale ersetzen. Ein weiterer Durchlauf übergab beide vorbereiteten Dateien auch nach Entfernen der Eingaben.
+- Je 29 Instrumentierungstests auf Android 14 und 17 sowie acht JVM-Tests bestanden. Der signierte Build besteht die Prüfung mit `apksigner` und `zipalign`. Der Freigabeablauf ist mit `tools/emulator_smoke.py` und den Optionen `--probe --automatic --export-menu --batch 3` wiederholbar.

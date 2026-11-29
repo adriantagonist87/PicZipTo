@@ -43,6 +43,10 @@ class EditorModel(private val app: Application, private val saved: SavedStateHan
     var pendingShare by mutableStateOf<List<File>?>(null)
         private set
 
+    private data class PreparedBatch(val files: List<File>, val sourceHashes: List<ByteArray>)
+    private var preparedBatch by mutableStateOf<PreparedBatch?>(null)
+    val automaticExportReady get() = preparedBatch != null && batchPosition == null && !awaitingConsent
+
     var updateStatus by mutableStateOf("")
         private set
     var checkingUpdate by mutableStateOf(false)
@@ -79,14 +83,14 @@ class EditorModel(private val app: Application, private val saved: SavedStateHan
 
     var writeConsent by mutableStateOf<android.app.PendingIntent?>(null)
         private set
-    private var awaitingConsent = false
+    private var awaitingConsent by mutableStateOf(false)
     private val requestedOriginals = mutableSetOf<Uri>()
     fun consentLaunched() { writeConsent = null }
     fun finishConsent(allowed: Boolean) {
         if (!awaitingConsent) return
         awaitingConsent = false
         writeConsent = null
-        if (allowed) result?.file?.let { startBatch(it, save = true, overwrite = true) }
+        if (allowed) startBatch(result?.file, save = true, overwrite = true)
         else message = "Schreibfreigabe abgebrochen. Die Originale sind unverändert."
     }
     var writingBatch by mutableStateOf(false)
@@ -242,8 +246,13 @@ class EditorModel(private val app: Application, private val saved: SavedStateHan
     }
 
     fun prepareShare() {
+        if (busy || batchPosition != null || pendingShare != null || awaitingConsent) return
+        preparedBatch?.let {
+            pendingShare = it.files
+            preparedBatch = null
+            return
+        }
         val current = result?.file ?: return
-        if (busy || batchPosition != null || pendingShare != null) return
         if (selection.size <= 1) {
             pendingShare = listOf(current)
             return
@@ -252,7 +261,8 @@ class EditorModel(private val app: Application, private val saved: SavedStateHan
     }
 
     fun saveBatch(destination: ExportDestination = ExportDestination.AppDefault, overwrite: Boolean = false) {
-        val current = result?.file ?: return
+        val current = result?.file
+        if (current == null && preparedBatch == null) return
         if (busy || saving || batchPosition != null || awaitingConsent) return
         requestedOriginals.clear()
         startBatch(current, save = true, destination = destination, overwrite = overwrite)
@@ -263,6 +273,8 @@ class EditorModel(private val app: Application, private val saved: SavedStateHan
         val previewSource = photo?.file
         val previewIndex = selectionIndex
         val settings = profile
+        val cached = preparedBatch
+        val offerExport = automaticSession && !save && profiles.showExportMenu
         batchPosition = 1
         message = null
         batchJob = viewModelScope.launch {
@@ -271,7 +283,7 @@ class EditorModel(private val app: Application, private val saved: SavedStateHan
             var position = 1
             try {
                 val targets = if (overwrite) withContext(worker) { originalTargets(app, inputs, settings.format) } else emptyList()
-                val files = withContext(worker) {
+                val files = cached?.files ?: withContext(worker) {
                     val names = sortedSetOf(String.CASE_INSENSITIVE_ORDER)
                     current?.let { names.add(it.name) }
                     inputs.mapIndexed { index, uri ->
@@ -284,7 +296,7 @@ class EditorModel(private val app: Application, private val saved: SavedStateHan
                         } else {
                             val source = importPhoto(app, uri)
                             try {
-                                if (overwrite) hashes.add(sourceDigest(source.file))
+                                if (overwrite || offerExport) hashes.add(sourceDigest(source.file))
                                 encodeForShare(app, source, settings, nextExportName(source.metadata.filename, settings, names)).also { file ->
                                     generated.add(file)
                                     if (current == null && settings.targetBytes > 0 && file.length() > settings.targetBytes)
@@ -298,12 +310,12 @@ class EditorModel(private val app: Application, private val saved: SavedStateHan
                     }
                 }
                 if (!save) {
-                    pendingShare = files
+                    if (offerExport) preparedBatch = PreparedBatch(files, hashes) else pendingShare = files
                     generated.clear()
                 } else {
                     writingBatch = true
                     if (overwrite) {
-                        withContext(worker) { replaceOriginals(app, targets, files, settings.format, hashes) }
+                        withContext(worker) { replaceOriginals(app, targets, files, settings.format, cached?.sourceHashes ?: hashes) }
                         // Close the old preview to avoid accidentally stamping the same original twice.
                         clearPhoto()
                         message = if (files.size == 1) "Ein Originalfoto überschrieben." else "${files.size} Originalfotos überschrieben."
@@ -316,6 +328,7 @@ class EditorModel(private val app: Application, private val saved: SavedStateHan
                                 withContext(worker) { saveInDirectory(app, file, destination) }
                                 count++
                             }
+                            if (automaticSession) clearPhoto()
                             message = if (count == 1) "Ein Bild im Zielordner gespeichert." else "$count Bilder im Zielordner gespeichert."
                         } catch (failure: Exception) {
                             if (failure is CancellationException) throw failure
@@ -361,6 +374,8 @@ class EditorModel(private val app: Application, private val saved: SavedStateHan
         batchJob?.cancel()
         batchPosition = null
         finishShare(false)
+        preparedBatch?.let { batch -> viewModelScope.launch(worker) { batch.files.forEach(::deleteExportFile) } }
+        preparedBatch = null
     }
     private fun releaseResult() {
         val old = result?.file

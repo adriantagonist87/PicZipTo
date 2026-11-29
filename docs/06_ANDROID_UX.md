@@ -77,7 +77,7 @@ Unterteilung in logisch benannte Bereiche:
 
 ## Bedienablauf ab Version 1.3.0
 
-Unter Einstellungen → Export lässt sich das automatische Weiterteilen für eingehende Bildfreigaben aktivieren. Der Normalwert bei Installation oder Update ist aus, sofern noch kein Wert gespeichert wurde. Im Automatikmodus zeigt PicZipTo den Fortschritt für die gesamte Galerieauswahl. Nach Abschluss öffnet sich der Android-Chooser genau einmal mit den fertigen Dateien. Ein Fehler oder eine unerreichbare Zielgröße nennt das betroffene Bild und bietet den Wechsel in den Editor an.
+Unter Einstellungen → Export lässt sich das automatische Weiterteilen für eingehende Bildfreigaben aktivieren. Der Normalwert bei Installation oder Update ist aus, sofern noch kein Wert gespeichert wurde. Im Automatikmodus zeigt PicZipTo den Fortschritt für die gesamte Galerieauswahl. Bei aktiviertem Filepicker erscheint danach das Popup mit den vier Exportaktionen. „Teilen“ öffnet den Android-Chooser mit den bereits verarbeiteten Dateien. Bei ausgeschaltetem Filepicker öffnet sich der Chooser direkt. Ein Fehler oder eine unerreichbare Zielgröße nennt das betroffene Bild und bietet den Wechsel in den Editor an.
 
 Bild, Stempel, Layout und Export verwenden kompakte Zeilen mit links ausgerichteten Bezeichnungen. Profilverwaltung ist über das Menü neben der Profilwahl erreichbar. Bei großer Systemschrift, offener Tastatur und kleinen Fenstern kann der Inhalt bei Bedarf scrollen.
 

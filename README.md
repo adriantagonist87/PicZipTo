@@ -13,7 +13,7 @@ PicZipTo verkleinert und beschriftet Fotos für Dokumentation, E-Mail und Messen
 3. Wenn die Einstellungen passen, direkt **3 Bilder teilen** (bzw. die angezeigte Anzahl) antippen und die Ziel-App wählen. PicZipTo komprimiert und stempelt die gesamte Auswahl und übergibt alle Bilder zusammen in der ursprünglichen Reihenfolge. Die temporären Dateien liegen im privaten App-Cache.
 4. **Weiter** und **Zurück** dienen zur Kontrolle einzelner Bilder. **Bild speichern** legt das angezeigte Bild im gewählten Zielordner ab, ab Werk in `Pictures/PicZipTo`. Erkennt der Android-Bilderindex ein neues Format noch nicht, verwendet die App `Download/PicZipTo` und zeigt den Ordner nach dem Speichern an.
 
-**Automatisch weiterteilen** ist unter **Einstellungen → Export** zuschaltbar. Mit **Übernehmen** gilt die Option für alle Profile. Bei der nächsten Bildfreigabe aus der Galerie zeigt PicZipTo sofort den Fortschritt. Sobald alle Bilder mit dem aktiven Profil fertig sind, öffnet sich die Android-App-Auswahl. **Foto auswählen** auf dem Startbildschirm führt weiterhin in den Editor.
+**Automatisch weiterteilen** ist unter **Einstellungen → Export** zuschaltbar. Mit **Übernehmen** gilt die Option für alle Profile. Bei der nächsten Bildfreigabe aus der Galerie zeigt PicZipTo sofort den Fortschritt. Sobald alle Bilder fertig sind, öffnet sich bei aktiviertem **Filepicker beim Teilen aufrufen** das Popup **Aktion für die Auswahl**. Dort kannst du den ganzen Stapel speichern oder über **Teilen** an die Ziel-App übergeben. Bei ausgeschaltetem Filepicker öffnet sich direkt die Android-App-Auswahl. **Foto auswählen** auf dem Startbildschirm führt weiterhin in den Editor.
 
 ## Einstellungen
 
@@ -43,7 +43,7 @@ Unter **Einstellungen → Export** kannst du einen festen Zielordner für einzel
 
 Im Export-Reiter zeigen zwei Anzeigen getrennt an, ob PicZipTo den allgemeinen Speicherzugriff hat und ob das gewählte Ziel beschreibbar ist. Über **Zugriff verwalten** lässt sich die Freigabe wieder entziehen. Seit Android 11 bleibt die Ordnerwahl im Systemdialog auch bei vollem Zugriff eingeschränkt. Für die Speicherwurzel deshalb **Geräteordner …** verwenden. Android schützt weiterhin private App- und Systemverzeichnisse. [Android-Speicherfreigabe](https://developer.android.com/training/data-storage/manage-all-files)
 
-Aktiviere **Filepicker beim Teilen aufrufen** und tippe auf **Übernehmen**. Wenn du anschließend im Editor auf **Teilen** tippst, gelten die vier Aktionen jeweils für die ganze Auswahl.
+Aktiviere **Filepicker beim Teilen aufrufen** und tippe auf **Übernehmen**. Im Editor öffnet **Teilen** das Popup. Bei **Automatisch weiterteilen** erscheint es von selbst nach der Verarbeitung. Alle vier Aktionen gelten für die gesamte Auswahl.
 
 | Aktion | Ergebnis |
 | --- | --- |
@@ -51,8 +51,6 @@ Aktiviere **Filepicker beim Teilen aufrufen** und tippe auf **Übernehmen**. Wen
 | **Ziel auswählen** | Speichert die gesamte Auswahl einmalig in **Download**, einem **Geräteordner** oder einem über den Android-Ordnerwähler freigegebenen Ziel. |
 | **Standardpfad verwenden** | Speichert sofort im Pfad, der unter dem Button steht. |
 | **Teilen** | Öffnet die Android-App-Auswahl mit allen bearbeiteten Bildern. |
-
-Bei ausgeschaltetem Filepicker öffnet der Teilen-Knopf direkt die App-Auswahl. Der separat zuschaltbare Automatikmodus für eingehende Galerie-Freigaben funktioniert weiterhin ohne Editor.
 
 ### Update & Backup
 

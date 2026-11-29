@@ -141,9 +141,13 @@ import java.util.Locale
             model.consentLaunched()
         } catch (_: Exception) { model.finishConsent(false) }
     }
-    if (dialog == "actions") {
+    val automaticMenu = model.automaticExportReady && model.message == null && pickerSequence == null
+    if (dialog == "actions" || (automaticMenu && dialog.isEmpty())) {
         val destination = model.profiles.exportDestination
-        AlertDialog(onDismissRequest = { dialog = "" }, title = { Text("Aktion für die Auswahl") },
+        AlertDialog(onDismissRequest = {
+            dialog = ""
+            if (model.automaticSession) model.clearPhoto()
+        }, title = { Text("Aktion für die Auswahl") },
             text = { Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
                 TextButton(onClick = { dialog = "overwrite" }) { Text("Originalfotos überschreiben") }
                 DestinationPicker("Ziel auswählen", destination, { selected ->
@@ -159,7 +163,7 @@ import java.util.Locale
                 Button(onClick = { dialog = ""; model.prepareShare() }) { Text("Teilen") }
             } }, confirmButton = {})
     }
-    if (dialog == "overwrite") {
+    if (dialog == "overwrite" && (!model.automaticSession || model.automaticExportReady)) {
         val transition = rememberInfiniteTransition(label = "Warnung")
         val opacity by transition.animateFloat(1f, .35f, infiniteRepeatable(tween(850), RepeatMode.Reverse), label = "Warnsymbol")
         AlertDialog(onDismissRequest = { dialog = "" },

@@ -57,18 +57,21 @@ fun shortBytes(value: Long): String = if (value >= 1_000_000) String.format(Loca
         permissionPhoto = null
     }
     BackHandler(editing || model.photo != null || model.selectionSize > 0 || model.busy) {
-        if (editing) editing = false else model.clearPhoto()
+        if (editing) editing = false else if (!model.writingBatch) model.clearPhoto()
     }
     MaterialTheme(colorScheme = palette) {
+        val shareAction = exportAction(model)
         if (model.automaticSession) {
             Column(Modifier.fillMaxSize().background(palette.background).safeDrawingPadding().padding(24.dp),
                 verticalArrangement = Arrangement.Center) {
                 val index = model.batchPosition
                 val error = model.message
-                Text(stringResource(R.string.auto_title), style = MaterialTheme.typography.headlineSmall)
+                Text(if (model.writingBatch) "Bilder werden gespeichert" else stringResource(R.string.auto_title),
+                    style = MaterialTheme.typography.headlineSmall)
                 Spacer(Modifier.height(12.dp))
                 if (error == null) {
-                    Text(stringResource(R.string.batch_progress, index ?: model.selectionSize, model.selectionSize))
+                    Text(if (model.writingBatch) "Bild ${index ?: 1} von ${model.selectionSize}"
+                        else stringResource(R.string.batch_progress, index ?: model.selectionSize, model.selectionSize))
                     Spacer(Modifier.height(12.dp))
                     if (model.selectionSize == 1 && index != null) LinearProgressIndicator(Modifier.fillMaxWidth())
                     else LinearProgressIndicator(progress = {
@@ -76,13 +79,13 @@ fun shortBytes(value: Long): String = if (value >= 1_000_000) String.format(Loca
                     }, modifier = Modifier.fillMaxWidth())
                 } else {
                     Text(error, color = MaterialTheme.colorScheme.error)
+                    if (model.automaticExportReady) TextButton(onClick = { model.message = null }) { Text("Exportaktionen öffnen") }
                     TextButton(onClick = model::reviewSelection) { Text(stringResource(R.string.open_editor)) }
                 }
-                TextButton(onClick = model::clearPhoto) { Text(stringResource(R.string.cancel)) }
+                if (!model.writingBatch) TextButton(onClick = model::clearPhoto) { Text(stringResource(R.string.cancel)) }
             }
             return@MaterialTheme
         }
-        val shareAction = exportAction(model)
         model.batchPosition?.let { index ->
             AlertDialog(onDismissRequest = { if (!model.writingBatch) model.cancelShare() },
                 title = { Text(if (model.writingBatch) "Bilder werden gespeichert" else "Auswahl vorbereiten") },

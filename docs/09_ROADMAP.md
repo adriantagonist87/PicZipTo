@@ -139,3 +139,7 @@ Vier Exportaktionen für Stapel, dauerhafte Zielordnerfreigabe, wöchentliche od
 ### Version 1.6.0
 
 Optionalen Android-Speicherzugriff erteilen oder entziehen, das Hauptverzeichnis und Unterordner im Geräteordnerwähler auswählen und Fotos einzeln oder im Stapel speichern. Die Downloads-Sammlung und einzeln freigegebene Dokumentordner sind weiterhin eigenständige Exportziele. [Anleitung](../README.md#ordner-auswählen-oder-weiterteilen)
+
+### Version 1.6.1
+
+Der Automatikmodus öffnet nach der Verarbeitung das gemeinsame Exportmenü, wenn „Filepicker beim Teilen aufrufen“ aktiv ist. [Anleitung](../README.md#ordner-auswählen-oder-weiterteilen)

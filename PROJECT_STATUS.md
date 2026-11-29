@@ -1,4 +1,4 @@
-# PicZipTo 1.6.0
+# PicZipTo 1.6.1
 
 Das [GitHub-Repository](https://github.com/adriantagonist87/PicZipTo) ist öffentlich. Die [bebilderte Anleitung](README.md) zeigt die Einstellungen, den Original/Export-Vergleich und die fertigen Wasserzeichen.
 
@@ -36,3 +36,5 @@ Version 1.4.1 bietet JPG und JPEG XL. Die native JPEG-XL-Bibliothek wird separat
 Version 1.5.0 ergänzt die Ordnerwahl, bestätigte Original-Ersetzung, Updateprüfung und JSON-Profilsicherung. [Anleitung](README.md#update--backup)
 
 Version 1.6.0 ergänzt den optionalen Android-Zugriff auf alle Dateien und eine eigene Auswahl für beschreibbare Geräteordner bis zur Speicherwurzel. Der Download-Hauptordner steht auch ohne Sonderzugriff zur Verfügung. Beide Wege funktionieren als Standardziel und für einen einzelnen Export. [Abnahme](docs/13_ACCEPTANCE.md#version-160)
+
+Version 1.6.1 berücksichtigt den Filepicker auch beim automatischen Weiterteilen. Das Exportmenü verwendet den fertig verarbeiteten Stapel für alle vier Aktionen. [Abnahme](docs/13_ACCEPTANCE.md#version-161)
