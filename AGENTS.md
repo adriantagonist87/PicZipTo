@@ -5,7 +5,7 @@
 - Name exakt `PicZipTo`, Untertitel `Resize. Watermark. Share.`
 - Ausschließlich native Android-App in Kotlin, Jetpack Compose, Material 3. Keine Flutter- oder Rust-Abhängigkeit, kein Desktop-Projekt, keine KI-Modelle in dieser App ohne späteren ausdrücklichen Auftrag.
 - Produktziel: Kamera/Galerie -> Android Teilen -> PicZipTo -> automatische Bearbeitung -> Speichern oder Weiterteilen, mit möglichst wenigen Bedienhandlungen.
-- Vollständig lokal, ohne Cloud, Nutzerkonto, Werbung, Tracking-SDK oder Internetberechtigung zur Laufzeit.
+- Fotos und Exporte vollständig lokal verarbeiten. Die optionale Versionsprüfung darf die öffentliche GitHub-Releases-API abfragen. Keine Nutzerkonten, Werbung oder Tracking-SDKs.
 
 ## Sources of Truth und Reihenfolge
 
@@ -18,7 +18,7 @@
 
 - Kotlin, Jetpack Compose, Kotlin Coroutines, Gradle Kotlin DSL, AndroidX, aktuelle stabile kompatible Abhängigkeiten; Versionen und Bezugsquellen dokumentieren.
 - Verwende `ContentResolver`/`content://` statt angenommener Dateipfade für geteilte Medien.
-- Originale niemals überschreiben. Metadaten vor der Bildverarbeitung auslesen. GPS oder Aufnahmedaten niemals erfinden.
+- Originale nur über die ausdrückliche Aktion „Originalfotos überschreiben“ mit zweiter Bestätigung und gültiger OS-Schreibfreigabe ersetzen. Metadaten vor der Bildverarbeitung auslesen. GPS oder Aufnahmedaten niemals erfinden.
 - Bilddekodierung, Skalierung und JPEG-Encodierung nicht auf dem UI-Thread ausführen; große Fotos speicherbewusst behandeln.
 - Trenne UI, Datei-/Android-Adapter, Metadaten, Rendering, Encoder, Profile und Export. Keine unnötigen Schichten oder Frameworks.
 - Vorschau und Export müssen dieselben Stempel-/Rahmenregeln nutzen. Klar kennzeichnen, wenn die Vorschau keine pixelgenaue Enddatei ist.

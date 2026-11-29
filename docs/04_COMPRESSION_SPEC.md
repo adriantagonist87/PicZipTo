@@ -29,7 +29,7 @@ Die Profile sind Startvorgaben, keine zugesagten Kompressionsraten. Die vordefin
 
 - Verwende den nativen Android-JPEG-Encodepfad als verlässlichen ersten Encoder.
 - Qualität 40 bis 100 einstellen, `Bitmap.CompressFormat.JPEG` bzw. aktuelle stabile Android-API.
-- Originale nie anfassen; Ausgabedatei prüfen.
+- Kompression schreibt in eine neue Ausgabedatei. Nur der anschließende, ausdrücklich bestätigte Export darf ein Original ersetzen.
 - Für schnelle Share-Workflows nur einen Encoder-Durchlauf und passende Auflösung.
 - Encoder über Interface kapseln, Kennung `android-jpeg` mit Gerät/Android-Version erfassbar (ohne Nutzerdaten in Logs).
 

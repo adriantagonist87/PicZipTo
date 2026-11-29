@@ -155,3 +155,12 @@ Build mit `tools/build-formats.sh arm64-v8a` und `./gradlew --offline assembleDe
 ### Öffentliche Anleitung zu Version 1.4.1
 
 Die vier Einstellungsreiter und der Side-by-Side-Vergleich stammen aus der signierten Release-App auf dem ARM64-Emulator mit Android 17. Beim Vergleich der Schalung zeigt die App links das Original und rechts den JPEG-XL-Export bei 100 %. Die beiden JPG-Beispiele wurden über **Speichern** aus PicZipTo exportiert. Das Bedienfeld zeigt ein PNG-Signet mit Text im Foto, die Bewehrung eine zusätzliche schwarze Leiste. [Bebilderte Anleitung](../README.md#einstellungen)
+
+### Version 1.5.0
+
+- Auf Android 14 und 17 bestand die Prüfung der Stapel-Ersetzung mit synthetischen JPGs. Bei einer ungültigen Quelle blieb der Stapel erhalten. Nach einem erzwungenen Schreibfehler bei Datei zwei stellte PicZipTo die Bytes beider Originale wieder her. Bei Erfolg entsprach jedes Original der vorgesehenen Ausgabe.
+- Im Android-17-Editor wurden die vier Aktionen, das Abbrechen der blinkenden Warnung und die Android-Schreibfreigabe für ein fremdes Testfoto bedient. Sowohl der persistente Standardordner als auch ein einmalig ausgewählter Ordner erhielten die gewünschten JPGs. Über den vierten Button öffnete eine zweite App drei JPEG-XL-Anhänge in Auswahlreihenfolge.
+- Auf Android 17 schrieb der Android-Dateidialog die JSON-Sicherung in den gewählten Ordner. Die gelesene Datei enthielt fünf Profile, ein PNG-Logo und die aktuellen Schalter sowie den Zielordner. Die Instrumentierung prüfte zusätzlich das Logo bytegenau.
+- Die signierte Version meldete bei der manuellen Suche den aktuellen Stand. Ein Android-14-Prüfbuild mit älterer Versionsangabe startete den Browser nach dem wöchentlichen Abgleich mit dem echten GitHub-Endpunkt. Ein erneuter Kaltstart innerhalb der Woche übersprang die Anfrage, die manuelle Suche öffnete den Browser wieder.
+
+Gerätetests mit `./gradlew connectedDebugAndroidTest`. Der manuelle Stapelversand ist im Testemulator mit `tools/emulator_smoke.py`, synthetischem JPG und `--format 'JPEG XL' --probe --batch 3 --export-menu` wiederholbar.

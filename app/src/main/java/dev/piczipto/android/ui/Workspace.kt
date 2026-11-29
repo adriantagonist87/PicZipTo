@@ -82,14 +82,15 @@ fun shortBytes(value: Long): String = if (value >= 1_000_000) String.format(Loca
             }
             return@MaterialTheme
         }
+        val shareAction = exportAction(model)
         model.batchPosition?.let { index ->
-            AlertDialog(onDismissRequest = model::cancelShare,
-                title = { Text(stringResource(R.string.share_count, model.selectionSize)) },
+            AlertDialog(onDismissRequest = { if (!model.writingBatch) model.cancelShare() },
+                title = { Text(if (model.writingBatch) "Bilder werden gespeichert" else "Auswahl vorbereiten") },
                 text = { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(stringResource(R.string.batch_progress, index, model.selectionSize))
+                    Text("Bild $index von ${model.selectionSize}")
                     LinearProgressIndicator(progress = { (index - 1f) / model.selectionSize.coerceAtLeast(1) }, modifier = Modifier.fillMaxWidth())
                 } },
-                confirmButton = { TextButton(onClick = model::cancelShare) { Text(stringResource(R.string.cancel)) } })
+                confirmButton = { if (!model.writingBatch) TextButton(onClick = model::cancelShare) { Text(stringResource(R.string.cancel)) } })
         }
         Column(Modifier.fillMaxSize().background(palette.background).safeDrawingPadding()) {
             Surface(color = Color.White) {
@@ -140,7 +141,7 @@ fun shortBytes(value: Long): String = if (value >= 1_000_000) String.format(Loca
                             OutlinedButton(onClick = model::save, enabled = ready && !model.saving, modifier = Modifier.weight(1f)) {
                                 Text(stringResource(if (model.selectionSize > 1) R.string.save_current else R.string.save))
                             }
-                            Button(onClick = model::prepareShare, enabled = ready, modifier = Modifier.weight(1f)) {
+                            Button(onClick = shareAction, enabled = ready && !model.saving, modifier = Modifier.weight(1f)) {
                                 Text(if (model.selectionSize > 1) stringResource(R.string.share_count, model.selectionSize) else stringResource(R.string.share))
                             }
                         }

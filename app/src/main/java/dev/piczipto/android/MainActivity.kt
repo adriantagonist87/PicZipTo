@@ -21,6 +21,16 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) receive(intent)
         setContent {
             Workspace(model)
+            val page = model.updatePage
+            LaunchedEffect(page) {
+                if (page != null) lifecycle.withResumed {
+                    if (model.updatePage == page) {
+                        model.updatePage = null
+                        try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(page))) }
+                        catch (_: android.content.ActivityNotFoundException) { model.message = "Kein Browser zum Öffnen des Releases verfügbar." }
+                    }
+                }
+            }
             val files = model.pendingShare
             LaunchedEffect(files) {
                 if (files != null) lifecycle.withResumed {
@@ -42,6 +52,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        model.checkUpdate(false)
     }
 
     override fun onNewIntent(intent: Intent) {

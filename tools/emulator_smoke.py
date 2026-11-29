@@ -27,7 +27,10 @@ parser.add_argument("--automatic", action="store_true", help="Enable automatic s
 parser.add_argument("--compare", action="store_true", help="Exercise the synchronized comparison and inline compression settings")
 parser.add_argument("--multi", action="store_true", help="Share two images through the test APK and Android chooser")
 parser.add_argument("--batch", type=int, choices=range(2, 41), metavar="N", help="Forward N images directly, without browsing or saving")
+parser.add_argument("--export-menu", action="store_true", help="Exercise the manual action menu, cancel the overwrite warning and share via the fourth option")
 args = parser.parse_args()
+if args.export_menu and args.automatic:
+    parser.error("--export-menu exercises manual sharing")
 extension = {"JPG": "jpg", "JPEG XL": "jxl"}[args.format]
 output_mime = "image/jpeg" if extension == "jpg" else "image/" + extension
 if args.capture_exif and extension != "jpg" and not args.exiftool:
@@ -162,11 +165,16 @@ def check_received_exif():
         shell("run-as", args.probe_package, "rm", path)
     print(args.serial, count, args.format, "attachments independently verified with ExifTool")
 
-def automatic_option(enabled):
+def export_switch(name, enabled):
     tap(label("Einstellungen"))
     tap(label("Export"))
-    label("Automatisch weiterteilen")
-    switch = wait_node(lambda n: n["checkable"] == "true")
+    x, y, right, bottom = map(int, re.findall(r"\d+", label(name)["bounds"]))
+    def contains_label(n):
+        if n["checkable"] != "true":
+            return False
+        l, t, r, b = map(int, re.findall(r"\d+", n["bounds"]))
+        return l <= x and t <= y and right <= r and bottom <= b
+    switch = wait_node(contains_label)
     old = switch["checked"] == "true"
     if old != enabled:
         tap(switch)
@@ -200,8 +208,10 @@ try:
         previous_format = configure_format(args.format)
     if args.affixes:
         configure_affixes(*args.affixes)
+    if args.export_menu:
+        previous_menu = export_switch("Filepicker beim Teilen aufrufen", True)
     if args.automatic:
-        previous_automatic = automatic_option(True)
+        previous_automatic = export_switch("Automatisch weiterteilen", True)
         original_rows = saved_rows()
     if args.encoder:
         tap(label("Einstellungen"))
@@ -385,6 +395,14 @@ try:
             assert len(output) > 20
     public_before_share = saved_rows()
     tap(label(share_label))
+    if args.export_menu:
+        label("Ziel auswählen")
+        label("Standardpfad verwenden")
+        tap(label("Originalfotos überschreiben"))
+        label("Ja, überschreiben")
+        tap(label("Abbrechen"))
+        tap(label(share_label))
+        tap(label("Teilen"))
     wait_node(lambda n: "resolver" in n["package"] or n["package"] == "android" and "chooser" in n["resource-id"], timeout=120 if count > 1 else 30)
     if args.probe:
         tap(chooser_target("PicZipTo QA"))
@@ -408,10 +426,12 @@ finally:
         shell("content", "delete", "--uri", collection, "--where", "\"_display_name LIKE '" + second_name + "-%.jpg'\"")
     if args.probe:
         shell("rm", picker_file)
-    if "previous_format" in locals() or "previous_automatic" in locals():
+    if {"previous_format", "previous_automatic", "previous_menu"} & locals().keys():
         shell("am", "force-stop", package)
         shell("am", "start", "-f", "0x10008000", "-n", package+"/.MainActivity")
         if "previous_automatic" in locals():
-            automatic_option(previous_automatic)
+            export_switch("Automatisch weiterteilen", previous_automatic)
+        if "previous_menu" in locals():
+            export_switch("Filepicker beim Teilen aufrufen", previous_menu)
         if "previous_format" in locals():
             configure_format(previous_format)

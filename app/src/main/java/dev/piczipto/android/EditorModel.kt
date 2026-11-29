@@ -6,10 +6,8 @@ import androidx.compose.runtime.*
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
-import dev.piczipto.android.exportphoto.deleteExportFile
-import dev.piczipto.android.exportphoto.nextExportName
-import dev.piczipto.android.exportphoto.pruneCache
-import dev.piczipto.android.exportphoto.saveImage
+import dev.piczipto.android.exportphoto.*
+import dev.piczipto.android.maintenance.*
 import dev.piczipto.android.importphoto.*
 import dev.piczipto.android.processing.*
 import dev.piczipto.android.profile.*
@@ -43,6 +41,55 @@ class EditorModel(private val app: Application, private val saved: SavedStateHan
     var batchPosition by mutableStateOf<Int?>(null)
         private set
     var pendingShare by mutableStateOf<List<File>?>(null)
+        private set
+
+    var updateStatus by mutableStateOf("")
+        private set
+    var checkingUpdate by mutableStateOf(false)
+        private set
+    var updatePage by mutableStateOf<String?>(null)
+    fun checkUpdate(manual: Boolean) {
+        val now = System.currentTimeMillis()
+        if (checkingUpdate || (!manual && (!profiles.weeklyUpdates || now - profiles.lastUpdateCheck in 0 until WEEK))) return
+        checkingUpdate = true
+        profiles.lastUpdateCheck = now
+        viewModelScope.launch {
+            try {
+                updatePage = withContext(Dispatchers.IO) { latestUpdate(app) }
+                updateStatus = if (updatePage == null) "Die installierte Version ist aktuell." else "Ein stabiles Update ist verfügbar."
+            } catch (_: Exception) { updateStatus = "GitHub konnte nicht geprüft werden. Bitte erneut versuchen." }
+            finally { checkingUpdate = false }
+        }
+    }
+    var backupStatus by mutableStateOf("")
+        private set
+    var backingUp by mutableStateOf(false)
+        private set
+    fun backup(destination: Uri, draft: BackupSettings) {
+        if (backingUp) return
+        backingUp = true
+        viewModelScope.launch {
+            try {
+                val missing = withContext(Dispatchers.IO) { writeSettingsBackup(app, destination, draft) }
+                backupStatus = if (missing == 0) "JSON-Sicherung gespeichert." else "JSON-Sicherung gespeichert. Fehlende Logodateien: $missing."
+            } catch (_: Exception) { backupStatus = "Sicherung fehlgeschlagen. Bitte Ziel und freien Speicher prüfen." }
+            finally { backingUp = false }
+        }
+    }
+
+    var writeConsent by mutableStateOf<android.app.PendingIntent?>(null)
+        private set
+    private var awaitingConsent = false
+    private val requestedOriginals = mutableSetOf<Uri>()
+    fun consentLaunched() { writeConsent = null }
+    fun finishConsent(allowed: Boolean) {
+        if (!awaitingConsent) return
+        awaitingConsent = false
+        writeConsent = null
+        if (allowed) result?.file?.let { startBatch(it, save = true, overwrite = true) }
+        else message = "Schreibfreigabe abgebrochen. Die Originale sind unverändert."
+    }
+    var writingBatch by mutableStateOf(false)
         private set
 
     var automaticSession by mutableStateOf(saved.get<Boolean>("automaticSession") == true)
@@ -204,16 +251,26 @@ class EditorModel(private val app: Application, private val saved: SavedStateHan
         startBatch(current)
     }
 
-    private fun startBatch(current: File? = null) {
+    fun saveBatch(tree: Uri?, overwrite: Boolean = false) {
+        val current = result?.file ?: return
+        if (busy || saving || batchPosition != null || awaitingConsent) return
+        requestedOriginals.clear()
+        startBatch(current, save = true, tree = tree, overwrite = overwrite)
+    }
+
+    private fun startBatch(current: File? = null, save: Boolean = false, tree: Uri? = null, overwrite: Boolean = false) {
         val inputs = selection.toList()
+        val previewSource = photo?.file
         val previewIndex = selectionIndex
         val settings = profile
         batchPosition = 1
         message = null
         batchJob = viewModelScope.launch {
             val generated = mutableListOf<File>()
+            val hashes = mutableListOf<ByteArray>()
             var position = 1
             try {
+                val targets = if (overwrite) withContext(worker) { originalTargets(app, inputs, settings.format) } else emptyList()
                 val files = withContext(worker) {
                     val names = sortedSetOf(String.CASE_INSENSITIVE_ORDER)
                     current?.let { names.add(it.name) }
@@ -221,20 +278,59 @@ class EditorModel(private val app: Application, private val saved: SavedStateHan
                         ensureActive()
                         position = index + 1
                         withContext(Dispatchers.Main.immediate) { batchPosition = position }
-                        if (current != null && index == previewIndex) current else {
+                        if (current != null && index == previewIndex) {
+                            if (overwrite) hashes.add(sourceDigest(requireNotNull(previewSource)))
+                            current
+                        } else {
                             val source = importPhoto(app, uri)
-                            try { encodeForShare(app, source, settings, nextExportName(source.metadata.filename, settings, names)).also { file ->
-                                generated.add(file)
-                                if (current == null && settings.targetBytes > 0 && file.length() > settings.targetBytes)
-                                    throw TargetSizeMissed()
-                            } }
-                            finally { source.decoded?.recycle(); source.file.delete() }
+                            try {
+                                if (overwrite) hashes.add(sourceDigest(source.file))
+                                encodeForShare(app, source, settings, nextExportName(source.metadata.filename, settings, names)).also { file ->
+                                    generated.add(file)
+                                    if (current == null && settings.targetBytes > 0 && file.length() > settings.targetBytes)
+                                        throw TargetSizeMissed()
+                                }
+                            } finally {
+                                source.decoded?.recycle()
+                                source.file.delete()
+                            }
                         }
                     }
                 }
-                pendingShare = files
-                generated.clear()
+                if (!save) {
+                    pendingShare = files
+                    generated.clear()
+                } else {
+                    writingBatch = true
+                    if (overwrite) {
+                        withContext(worker) { replaceOriginals(app, targets, files, settings.format, hashes) }
+                        // Close the old preview to avoid accidentally stamping the same original twice.
+                        clearPhoto()
+                        message = if (files.size == 1) "Ein Originalfoto überschrieben." else "${files.size} Originalfotos überschrieben."
+                    } else {
+                        var count = 0
+                        try {
+                            files.forEachIndexed { i, file ->
+                                position = i + 1
+                                batchPosition = position
+                                withContext(worker) { saveInDirectory(app, file, tree) }
+                                count++
+                            }
+                            message = if (count == 1) "Ein Bild im Zielordner gespeichert." else "$count Bilder im Zielordner gespeichert."
+                        } catch (failure: Exception) {
+                            if (failure is CancellationException) throw failure
+                            message = "$count von ${files.size} Bildern gespeichert. Bitte Schreibrechte und freien Speicher prüfen."
+                        }
+                    }
+                }
             } catch (e: CancellationException) { throw e }
+            catch (consent: WriteConsent) {
+                ensureActive()
+                if (requestedOriginals.addAll(consent.items)) {
+                    awaitingConsent = true
+                    writeConsent = consent.intent
+                } else message = "Der Anbieter hat die Originale nicht zum Schreiben freigegeben."
+            } catch (problem: ExportProblem) { ensureActive(); message = problem.message }
             catch (_: TargetSizeMissed) {
                 ensureActive()
                 message = app.getString(R.string.batch_target_missed, position, inputs.size)
@@ -242,7 +338,7 @@ class EditorModel(private val app: Application, private val saved: SavedStateHan
             catch (_: Exception) { ensureActive(); message = app.getString(R.string.batch_failed, position, inputs.size) }
             catch (_: OutOfMemoryError) { ensureActive(); message = "Zu wenig Speicher für Bild $position. Bitte eine kleinere Bildkante wählen." }
             finally {
-                if (isActive) batchPosition = null
+                if (isActive) { batchPosition = null; writingBatch = false }
                 withContext(NonCancellable + worker) { generated.forEach(::deleteExportFile) }
             }
         }
@@ -259,6 +355,9 @@ class EditorModel(private val app: Application, private val saved: SavedStateHan
     }
 
     fun cancelShare() {
+        awaitingConsent = false
+        writeConsent = null
+        writingBatch = false
         batchJob?.cancel()
         batchPosition = null
         finishShare(false)
@@ -303,9 +402,11 @@ class EditorModel(private val app: Application, private val saved: SavedStateHan
         savingFile = file
         viewModelScope.launch {
             try {
-                val uri = withContext(Dispatchers.IO) { saveImage(app, file) }
+                val folder = profiles.exportTree
+                val uri = withContext(Dispatchers.IO) { saveInDirectory(app, file, folder) }
                 val directory = if (uri.pathSegments.contains("downloads")) "Download" else "Pictures"
-                message = "${PhotoFormat.fromName(file.name)?.title} in $directory/PicZipTo gespeichert."
+                val place = folder?.let { directoryLabel(it, profile.format) } ?: "$directory/PicZipTo"
+                message = "${PhotoFormat.fromName(file.name)?.title} in $place gespeichert."
             } catch (_: Exception) { message = "Speichern fehlgeschlagen. Bitte freien Speicher prüfen." }
             finally { saving = false; savingFile = null }
         }

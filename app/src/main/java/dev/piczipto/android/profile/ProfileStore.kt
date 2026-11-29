@@ -65,6 +65,18 @@ class ProfileStore(context: Context) {
     var automaticSharing: Boolean
         get() = prefs.getBoolean("automaticSharing", false)
         set(value) { prefs.edit().putBoolean("automaticSharing", value).apply() }
+    var showExportMenu: Boolean
+        get() = prefs.getBoolean("showExportMenu", false)
+        set(value) { prefs.edit().putBoolean("showExportMenu", value).apply() }
+    var exportTree: android.net.Uri?
+        get() = prefs.getString("exportTree", null)?.let(android.net.Uri::parse)
+        set(value) { prefs.edit().putString("exportTree", value?.toString()).apply() }
+    var weeklyUpdates: Boolean
+        get() = prefs.getBoolean("weeklyUpdates", false)
+        set(value) { prefs.edit().putBoolean("weeklyUpdates", value).apply() }
+    var lastUpdateCheck: Long
+        get() = prefs.getLong("lastUpdateCheck", 0)
+        set(value) { prefs.edit().putLong("lastUpdateCheck", value).apply() }
     fun names() = (Profile.presets.map { it.name } + prefs.all.keys.filter { it.startsWith("p:") }.map { it.removePrefix("p:") }.sorted()).distinct()
     fun load(name: String): Profile {
         val base = Profile.presets.find { it.name == name } ?: Profile(name = name)

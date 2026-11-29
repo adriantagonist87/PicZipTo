@@ -1,0 +1,156 @@
+package dev.piczipto.android.ui
+
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import dev.piczipto.android.maintenance.BackupSettings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import android.os.Environment
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import dev.piczipto.android.EditorModel
+import dev.piczipto.android.exportphoto.*
+import dev.piczipto.android.profile.PhotoFormat
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+@Composable internal fun ExportDirectory(model: EditorModel, format: PhotoFormat) {
+    val context = LocalContext.current
+    val owner = LocalLifecycleOwner.current
+    var tree by remember { mutableStateOf(model.profiles.exportTree) }
+    var refresh by remember { mutableIntStateOf(0) }
+    var feedback by remember { mutableStateOf("") }
+    val canWrite by produceState<Boolean?>(null, tree, refresh) {
+        val selected = tree
+        value = if (selected == null) Environment.getExternalStorageState() == Environment.MEDIA_MOUNTED
+            else withContext(Dispatchers.IO) { writableDirectory(context, selected) }
+    }
+    DisposableEffect(owner) {
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_RESUME) refresh++ }
+        owner.lifecycle.addObserver(observer)
+        onDispose { owner.lifecycle.removeObserver(observer) }
+    }
+    val rw = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+    fun select(uri: Uri?) {
+        val previous = tree
+        model.profiles.exportTree = uri
+        tree = uri
+        feedback = ""
+        refresh++
+        if (previous != null && previous != uri) runCatching { context.contentResolver.releasePersistableUriPermission(previous, rw) }
+    }
+    val choose = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) try {
+            context.contentResolver.takePersistableUriPermission(uri, rw)
+            select(uri)
+        } catch (_: SecurityException) { feedback = "Der Anbieter hat keine dauerhafte Schreibfreigabe erteilt." }
+    }
+    SettingRow("Zielordner angeben") { TextButton(onClick = { choose.launch(tree) }) { Text("Ordner wählen") } }
+    Text(directoryLabel(tree, format), style = MaterialTheme.typography.bodySmall)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(when (canWrite) { true -> "● Schreibrecht aktiv"; false -> "● Schreibrecht fehlt"; null -> "Schreibrecht wird geprüft" },
+            Modifier.weight(1f), color = if (canWrite == false) MaterialTheme.colorScheme.error else Color(0xff17643c),
+            style = MaterialTheme.typography.bodyMedium)
+        TextButton(onClick = { choose.launch(tree) }) { Text("Schreibrechte anfragen") }
+    }
+    if (tree != null) TextButton(onClick = { select(null) }) { Text("App-Standard wiederherstellen") }
+    if (feedback.isNotEmpty()) Text(feedback, color = MaterialTheme.colorScheme.error)
+}
+
+@Composable internal fun exportAction(model: EditorModel): () -> Unit {
+    var dialog by rememberSaveable(model.openSequence) { mutableStateOf("") }
+    var pickerSequence by rememberSaveable { mutableStateOf<Int?>(null) }
+    val choose = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null && pickerSequence == model.openSequence) model.saveBatch(uri)
+        pickerSequence = null
+    }
+    val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
+        model.finishConsent(it.resultCode == Activity.RESULT_OK)
+    }
+    val request = model.writeConsent
+    LaunchedEffect(request) {
+        if (request != null) try {
+            consent.launch(IntentSenderRequest.Builder(request.intentSender).build())
+            model.consentLaunched()
+        } catch (_: Exception) { model.finishConsent(false) }
+    }
+    if (dialog == "actions") {
+        val tree = model.profiles.exportTree
+        AlertDialog(onDismissRequest = { dialog = "" }, title = { Text("Aktion für die Auswahl") },
+            text = { Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+                TextButton(onClick = { dialog = "overwrite" }) { Text("Originalfotos überschreiben") }
+                TextButton(onClick = { dialog = ""; pickerSequence = model.openSequence; choose.launch(tree) }) { Text("Ziel auswählen") }
+                TextButton(onClick = { dialog = ""; model.saveBatch(tree) }) { Text("Standardpfad verwenden") }
+                Text(directoryLabel(tree, model.profile.format), Modifier.padding(start = 12.dp), style = MaterialTheme.typography.bodySmall)
+                Button(onClick = { dialog = ""; model.prepareShare() }) { Text("Teilen") }
+            } }, confirmButton = {})
+    }
+    if (dialog == "overwrite") {
+        val transition = rememberInfiniteTransition(label = "Warnung")
+        val opacity by transition.animateFloat(1f, .35f, infiniteRepeatable(tween(850), RepeatMode.Reverse), label = "Warnsymbol")
+        AlertDialog(onDismissRequest = { dialog = "" },
+            icon = { Text("⚠️", Modifier.alpha(opacity), style = MaterialTheme.typography.headlineMedium) },
+            title = { Text("Originalfotos überschreiben?") },
+            text = { Text(if (model.selectionSize == 1) "Das bearbeitete Bild ersetzt das Original dauerhaft. Name und Dateiformat bleiben erhalten."
+                else "Die bearbeiteten Bilder ersetzen ${model.selectionSize} Originaldateien dauerhaft. Namen und Dateiformate bleiben erhalten.") },
+            confirmButton = { TextButton(onClick = { dialog = ""; model.saveBatch(null, overwrite = true) }) { Text("Ja, überschreiben") } },
+            dismissButton = { TextButton(onClick = { dialog = "" }) { Text("Abbrechen") } })
+    }
+    return { if (model.profiles.showExportMenu) dialog = "actions" else model.prepareShare() }
+}
+
+@Composable internal fun MaintenanceSettings(model: EditorModel, settings: BackupSettings, change: (Boolean) -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val choose = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) model.backup(uri, settings)
+    }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Toggle("Beim Start wöchentlich prüfen", settings.weekly, change)
+        TextButton(onClick = { model.checkUpdate(true) }, enabled = !model.checkingUpdate) { Text("Jetzt nach Updates suchen") }
+        Text(if (model.checkingUpdate) "GitHub wird geprüft …" else model.updateStatus.ifEmpty {
+            "Bei einer neueren stabilen Version öffnet sich das GitHub-Release."
+        }, style = MaterialTheme.typography.bodySmall)
+        HorizontalDivider()
+        TextButton(onClick = {
+            val date = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date())
+            choose.launch("PicZipTo-Einstellungen-$date.json")
+        }, enabled = !model.backingUp) { Text("Einstellungen als JSON sichern") }
+        Text(model.backupStatus.ifEmpty { "Enthält alle Profile, Logos und App-Einstellungen." },
+            style = MaterialTheme.typography.bodySmall)
+        val root = remember { recoveryRoot(context) }
+        var backups by remember { mutableStateOf(root.walkTopDown().filter { it.isFile && it.extension in setOf("jpg", "jxl") }.toList()) }
+        var recoveryMessage by remember { mutableStateOf("") }
+        val recover = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
+            if (tree != null) scope.launch {
+                val ok = withContext(Dispatchers.IO) {
+                    runCatching { backups.forEach { saveInDirectory(context, it, tree) } }.isSuccess
+                }
+                recoveryMessage = if (ok) "Originalkopien gesichert." else "Sicherung der Originalkopien fehlgeschlagen."
+                if (ok) { backups.forEach { it.delete() }; backups = emptyList() }
+            }
+        }
+        if (backups.isNotEmpty()) TextButton(onClick = { recover.launch(null) }) { Text("Originalkopien nach Unterbrechung retten") }
+        if (recoveryMessage.isNotEmpty()) Text(recoveryMessage)
+    }
+}

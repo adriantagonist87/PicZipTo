@@ -2,7 +2,7 @@
 
 ## Vorbemerkung
 
-Ein Fotostempel ist eine **sichtbare Pixelbeschriftung**, keine bloße EXIF-Textänderung. Die Werte werden vor dem Rendern aus der Quellaufnahme gelesen. Das Originalbild bleibt unverändert. Sichtbar eingebrannte GPS-Koordinaten können aus der fertigen JPG-Datei nicht durch bloßes Entfernen von EXIF-Daten gelöscht werden.
+Ein Fotostempel ist eine **sichtbare Pixelbeschriftung**, keine bloße EXIF-Textänderung. Die Werte werden vor dem Rendern aus der Quellaufnahme gelesen. Die Vorschau und das Erzeugen des Stempels arbeiten auf einer Kopie. Sichtbar eingebrannte GPS-Koordinaten können aus der fertigen JPG-Datei nicht durch bloßes Entfernen von EXIF-Daten gelöscht werden.
 
 ## Unterstützte Quellen
 

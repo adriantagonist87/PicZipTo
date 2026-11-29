@@ -11,13 +11,13 @@ PicZipTo verkleinert und beschriftet Fotos für Dokumentation, E-Mail und Messen
 1. Im [aktuellen GitHub-Release](https://github.com/adriantagonist87/PicZipTo/releases/latest) die APK herunterladen und auf Android öffnen. Android fragt bei Bedarf nach der Installationsfreigabe für die verwendete Quelle.
 2. In der Galerie alle gewünschten Fotos markieren und **Teilen → PicZipTo** wählen. PicZipTo zeigt das erste Bild mit dem aktiven Profil.
 3. Wenn die Einstellungen passen, direkt **3 Bilder teilen** (bzw. die angezeigte Anzahl) antippen und die Ziel-App wählen. PicZipTo komprimiert und stempelt die gesamte Auswahl und übergibt alle Bilder zusammen in der ursprünglichen Reihenfolge. Die temporären Dateien liegen im privaten App-Cache.
-4. **Weiter** und **Zurück** dienen zur Kontrolle einzelner Bilder. **Bild speichern** legt das angezeigte Bild in `Pictures/PicZipTo` ab. Erkennt der Android-Bilderindex ein neues Format noch nicht, verwendet die App `Download/PicZipTo` und zeigt den Ordner nach dem Speichern an.
+4. **Weiter** und **Zurück** dienen zur Kontrolle einzelner Bilder. **Bild speichern** legt das angezeigte Bild im gewählten Zielordner ab, ab Werk in `Pictures/PicZipTo`. Erkennt der Android-Bilderindex ein neues Format noch nicht, verwendet die App `Download/PicZipTo` und zeigt den Ordner nach dem Speichern an.
 
 **Automatisch weiterteilen** ist unter **Einstellungen → Export** zuschaltbar. Mit **Übernehmen** gilt die Option für alle Profile. Bei der nächsten Bildfreigabe aus der Galerie zeigt PicZipTo sofort den Fortschritt. Sobald alle Bilder mit dem aktiven Profil fertig sind, öffnet sich die Android-App-Auswahl. **Foto auswählen** auf dem Startbildschirm führt weiterhin in den Editor.
 
 ## Einstellungen
 
-Öffne **Einstellungen** und wähle oben das Profil, das du bearbeiten möchtest. Über **⋮ → Duplizieren** kannst du ein eigenes Profil für einen Einsatz anlegen, etwa „Baudoku“. Wechsle zwischen den vier Reitern und tippe zum Speichern auf **Übernehmen**.
+Öffne **Einstellungen** und wähle oben das Profil, das du bearbeiten möchtest. Über **⋮ → Duplizieren** kannst du ein eigenes Profil für einen Einsatz anlegen, etwa „Baudoku“. Wechsle zwischen den fünf Reitern und tippe zum Speichern auf **Übernehmen**.
 
 | Bild | Stempel |
 | --- | --- |
@@ -30,6 +30,29 @@ PicZipTo verkleinert und beschriftet Fotos für Dokumentation, E-Mail und Messen
 | Stelle Ecke, Farben, Schriftgröße und Innenabstand ein. Bei einem Stempel auf dem Foto bestimmt **Deckkraft** die Stärke seines Hintergrunds. | **Automatisch weiterteilen** überspringt den Editor bei Galerie-Freigaben. **EXIF mit Aufnahmezeit und GPS behalten** steuert die Metadaten in der fertigen Datei. |
 
 Unter **Export** kannst du pro Profil ein **Dateinamen-Präfix** und ein **Dateinamen-Suffix** eintragen. Beide Felder sind optional. Bei leerem Präfix und dem Suffix `_verkleinert` wird aus `IMG_1234.HEIC` der Anhang `IMG_1234_verkleinert.jpg`. Die Namensvorschau zeigt das Ergebnis. Speichern, manuelles Teilen und automatisches Weiterteilen verwenden dieselbe Benennung. Ein bereits gespeichertes Präfix wird beim Update übernommen.
+
+### Ordner auswählen oder weiterteilen
+
+Unter **Export → Zielordner angeben** wählst du den Standardordner im Android-Ordnerwähler. Die grüne oder rote Anzeige zeigt, ob PicZipTo dort Dateien anlegen darf. Mit **Schreibrechte anfragen** kannst du den Ordner erneut freigeben.
+
+Aktiviere **Filepicker beim Teilen aufrufen** und tippe auf **Übernehmen**. Wenn du anschließend im Editor auf **Teilen** tippst, gelten die vier Aktionen jeweils für die ganze Auswahl.
+
+| Aktion | Ergebnis |
+| --- | --- |
+| **Originalfotos überschreiben** | Erst nach **Ja, überschreiben** ersetzt PicZipTo die ausgewählten Originale. Android kann eine zusätzliche Freigabe verlangen. JPG kann ein JPG ersetzen, JPEG XL ein JXL. Für einen Formatwechsel oder eine schreibgeschützte Galerie-Kopie wähle einen Zielordner. |
+| **Ziel auswählen** | Öffnet den Android-Ordnerwähler und speichert einmalig in diesem Ordner. |
+| **Standardpfad verwenden** | Speichert sofort im Pfad, der unter dem Button steht. |
+| **Teilen** | Öffnet die Android-App-Auswahl mit allen bearbeiteten Bildern. |
+
+Bei ausgeschaltetem Filepicker öffnet der Teilen-Knopf direkt die App-Auswahl. Der separat zuschaltbare Automatikmodus für eingehende Galerie-Freigaben funktioniert weiterhin ohne Editor.
+
+### Update & Backup
+
+<a href="docs/anleitung/einstellungen-update-backup.png"><img src="docs/anleitung/einstellungen-update-backup.png" width="420" alt="Update &amp; Backup mit wöchentlicher Prüfung, manueller Updatesuche und JSON-Sicherung"></a>
+
+Unter **Einstellungen → Update & Backup** kannst du **Beim Start wöchentlich prüfen** aktivieren und mit **Übernehmen** speichern. **Jetzt nach Updates suchen** prüft sofort. Bei einer neueren stabilen Version öffnet PicZipTo die zugehörige GitHub-Release-Seite. Dort lädst du die APK herunter und bestätigst das Update in Android.
+
+**Einstellungen als JSON sichern** öffnet den Android-Dateidialog für Ordner und Dateinamen. Die Sicherung enthält das aktive Profil, alle weiteren Profile, die Export- und Update-Einstellungen sowie vorhandene PNG-Logos. Die ursprünglichen Fotos bleiben auf dem Gerät.
 
 ### Dateiformat wählen
 

@@ -21,7 +21,7 @@
 
 - Importkopien liegen unter zufälligen internen Namen. Jedes Ausgabe-JPG liegt in einem separat angelegten, zufälligen Cache-Unterordner. Nur der letzte Pfadbestandteil enthält den sichtbaren Dateinamen.
 - Cache nach sicherem Zeitpunkt bereinigen, aber geteiltes Ergebnis nicht sofort nach Start des Sharesheets löschen.
-- Keine Originalbilder ändern, auch nicht im Fall von Abbruch oder Ausnahme.
+- Nur die ausdrücklich doppelt bestätigte Original-Ersetzung darf Quelldateien ändern. Vor der ersten Änderung den gesamten Stapel vorbereiten und die Originalbytes sichern.
 - Fehler und Speicherknappheit behandeln; keine stillen Teil-Dateien als gültiges JPG übermitteln.
 - Bei großen Dateien Speicherverbrauch durch Downsampling und begrenzte parallele Arbeit kontrollieren.
 
@@ -37,7 +37,7 @@
 
 ## Sicherheits- und Datenschutzregeln
 
-- Keine Runtime-Internetberechtigung, keine Analytics, keine Fremdserver, keine Kontenanmeldung.
+- Die Internetberechtigung dient der optionalen GitHub-Versionsprüfung. Bildverarbeitung, Export und Sicherung benötigen keinen Netzwerkdienst.
 - Kein automatischer Upload, keine Hintergrund-Synchronisation, keine automatisch gesammelten Bildbestände.
 - Keine echten GPS-Werte, Bildinhalte oder privaten Pfade in Logcat, Crashreports oder Test-Repositories protokollieren.
 - Keine API-Schlüssel, Passwörter oder Signing-Keys committen.
@@ -56,3 +56,9 @@
 ### JPEG XL
 
 Ein Profil bestimmt Format und Endung aller Dateien einer Freigabe. Intent, ClipData und FileProvider liefern für JPEG XL `image/jxl`. Erkennt der Android-Bilderindex den Typ nicht, legt die App die fertig kodierte Datei im öffentlichen Download-Ordner unter `PicZipTo` ab. Ältere Medienindizes können sie dort als generische Datei führen. Die Originalendung bleibt erhalten. PicZipTo prüft die Dateisignatur beim Öffnen. Die vorhandene EXIF-Option gilt ebenso für die TIFF-Daten im JXL-Exif-Container.
+
+## Ordner und Updateprüfung ab 1.5.0
+
+Die Standardordnerwahl verwendet eine persistente Android-Baum-URI. Bei „Ziel auswählen“ gilt das Ziel für einen Vorgang. Der Export-Reiter prüft die gewährte Schreibberechtigung und die Fähigkeit des Providers, Dokumente anzulegen. MediaStore fordert erforderlichenfalls zusätzlich eine Freigabe für die ausgewählten Originale an. Der Automatikmodus für Galerie-Freigaben öffnet weiterhin direkt das Sharesheet. [Android-Ordnerfreigaben](https://developer.android.com/training/data-storage/shared/documents-files) · [MediaStore-Schreibfreigaben](https://developer.android.com/training/data-storage/shared/media#manage-groups-files)
+
+Die freiwillige Versionsprüfung ruft per HTTPS den neuesten stabilen Release im öffentlichen Projekt ab. Die JSON-Sicherung enthält die Einstellungen sowie referenzierte PNG-Logos. Android-Schreibfreigaben sind an die App-Installation gebunden. [GitHub Releases API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)

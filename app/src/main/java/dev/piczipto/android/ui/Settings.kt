@@ -44,6 +44,8 @@ private val draftSaver = Saver<Profile, String>(save = { it.json().toString() },
     var targetValid by rememberSaveable { mutableStateOf(true) }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var automatic by rememberSaveable { mutableStateOf(model.profiles.automaticSharing) }
+    var filepicker by rememberSaveable { mutableStateOf(model.profiles.showExportMenu) }
+    var weekly by rememberSaveable { mutableStateOf(model.profiles.weeklyUpdates) }
     val photo = model.photo
     var preview by remember { mutableStateOf<Bitmap?>(null) }
     var previewError by remember { mutableStateOf<String?>(null) }
@@ -102,7 +104,7 @@ private val draftSaver = Saver<Profile, String>(save = { it.json().toString() },
                 }
             }
         }
-        val tabs = listOf(R.string.image_tab, R.string.stamp_tab, R.string.layout_tab, R.string.export_tab)
+        val tabs = listOf(R.string.image_tab, R.string.stamp_tab, R.string.layout_tab, R.string.export_tab, R.string.maintenance_tab)
         SecondaryTabRow(selectedTabIndex = tab) {
             tabs.forEachIndexed { index, title ->
                 Tab(selected = tab == index, onClick = { tab = index }, enabled = !loadingLogo) {
@@ -119,8 +121,11 @@ private val draftSaver = Saver<Profile, String>(save = { it.json().toString() },
                     1, 2 -> StampControls(model, draft, { draft = it }, appearance = tab == 2) { loadingLogo = it }
                     3 -> {
                         Toggle(stringResource(R.string.auto_share), automatic) { automatic = it }
+                        Toggle("Filepicker beim Teilen aufrufen", filepicker) { filepicker = it }
+                        ExportDirectory(model, draft.format)
                         ExportControls(draft, photo?.metadata?.filename) { draft = it }
                     }
+                    4 -> MaintenanceSettings(model, dev.piczipto.android.maintenance.BackupSettings(draft, renamedFrom, automatic, filepicker, weekly)) { weekly = it }
                 }
             }
             if (photo != null && tab in 1..2) preview?.let {
@@ -129,6 +134,8 @@ private val draftSaver = Saver<Profile, String>(save = { it.json().toString() },
             previewError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         }
         Button(onClick = {
+            model.profiles.showExportMenu = filepicker
+            model.profiles.weeklyUpdates = weekly
             model.profiles.automaticSharing = automatic
             model.applyProfile(draft, renamedFrom)
             close()
@@ -250,7 +257,6 @@ private val draftSaver = Saver<Profile, String>(save = { it.json().toString() },
         TextSetting(stringResource(R.string.output_name), draft.outputPrefix, 48, singleLine = true) { change(draft.copy(outputPrefix = it)) }
         TextSetting(stringResource(R.string.output_suffix), draft.outputSuffix, 48, singleLine = true) { change(draft.copy(outputSuffix = it)) }
         Text(stringResource(R.string.output_example, exportName(sourceName ?: "IMG_1234.jpg", draft)), style = MaterialTheme.typography.bodySmall)
-        Text(if (draft.format == PhotoFormat.JPEG) stringResource(R.string.output_destination) else "Speicherort: Pictures/PicZipTo, bei fehlender Systemunterstützung Download/PicZipTo", style = MaterialTheme.typography.bodySmall)
         Text(stringResource(R.string.sdr_notice), style = MaterialTheme.typography.bodySmall)
     }
 }

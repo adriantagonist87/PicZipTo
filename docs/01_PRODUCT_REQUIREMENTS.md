@@ -2,7 +2,7 @@
 
 ## Vision
 
-PicZipTo ist eine schnelle, vollständig offline arbeitende native Android-App, die ein gerade aufgenommenes Foto innerhalb weniger Bedienhandlungen für Baudokumentation, E-Mail und Messenger vorbereitet. Sie reduziert Bildabmessungen und Dateigröße, kann Aufnahmedaten sichtbar einbrennen, individuelle Texte und Logos hinzufügen, einen Rahmen erzeugen und das Ergebnis sofort weiterteilen.
+PicZipTo ist eine schnelle, native Android-App mit lokaler Bildverarbeitung, die ein gerade aufgenommenes Foto innerhalb weniger Bedienhandlungen für Baudokumentation, E-Mail und Messenger vorbereitet. Sie reduziert Bildabmessungen und Dateigröße, kann Aufnahmedaten sichtbar einbrennen, individuelle Texte und Logos hinzufügen, einen Rahmen erzeugen und das Ergebnis sofort weiterteilen.
 
 Die Android-App wird **eigenständig** entwickelt. Eine komplexe KI-gestützte Stapelverarbeitung am PC ist ein anderes Produkt und gehört ausdrücklich nicht in dieses Repository. Die Android-App soll nicht mit einer Desktop-Engine, Serverdiensten oder einem KI-Modell gekoppelt werden.
 
@@ -22,7 +22,7 @@ Die Android-App wird **eigenständig** entwickelt. Eine komplexe KI-gestützte S
 | P-01 | Native Android-App mit `PicZipTo` als Label | Im Launcher und Android-Teilen-Menü sichtbar |
 | P-02 | JPG via `ACTION_SEND` importieren | Geteiltes JPG auch über `content://` erfolgreich empfangen |
 | P-03 | Alternative Fotoauswahl aus App | System-Photo-Picker bzw. SAF funktioniert |
-| P-04 | Original unangetastet | Quelle unverändert, Ausgabe neue Datei |
+| P-04 | Quellschutz | Standardexport erzeugt eine neue Datei. Nur die doppelt bestätigte Original-Ersetzung darf das vorhandene Foto ändern. |
 | P-05 | Aufnahmedatum, Uhrzeit und GPS lesen | EXIF-Werte korrekt bzw. fehlende Werte neutral behandelt |
 | P-06 | Orientierung korrigieren | Hochformat nicht doppelt gedreht |
 | P-07 | Einstellbare maximale Bildkante | Standard 2560 px, Originalgröße wählbar |

@@ -1,4 +1,4 @@
-# PicZipTo 1.4.1
+# PicZipTo 1.5.0
 
 Das [GitHub-Repository](https://github.com/adriantagonist87/PicZipTo) ist öffentlich. Die [bebilderte Anleitung](README.md) zeigt die Einstellungen, den Original/Export-Vergleich und die fertigen Wasserzeichen.
 
@@ -32,3 +32,5 @@ Version 1.3.2 erhält beim Speichern und Teilen die verfügbaren GPS-, Aufnahmez
 Version 1.4.0 ergänzt JPEG XL und AVIF als Eingabe- und Ausgabeformate mit Qualität, Kodieraufwand bzw. Tempo und AVIF-Farbabtastung. Vorhandene Profile behalten JPG. [Abnahme](docs/13_ACCEPTANCE.md#version-140)
 
 Version 1.4.1 bietet JPG und JPEG XL. Die native JPEG-XL-Bibliothek wird separat gebaut. Vorhandene AVIF-Profile verwenden nach dem Update JPEG XL. [Abnahme](docs/13_ACCEPTANCE.md#version-141)
+
+Version 1.5.0 ergänzt die Ordnerwahl, bestätigte Original-Ersetzung, Updateprüfung und JSON-Profilsicherung. [Anleitung](README.md#update--backup)
