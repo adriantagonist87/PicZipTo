@@ -143,3 +143,7 @@ Optionalen Android-Speicherzugriff erteilen oder entziehen, das Hauptverzeichnis
 ### Version 1.6.1
 
 Der Automatikmodus öffnet nach der Verarbeitung das gemeinsame Exportmenü, wenn „Filepicker beim Teilen aufrufen“ aktiv ist. [Anleitung](../README.md#ordner-auswählen-oder-weiterteilen)
+
+### Version 1.6.2
+
+Die vier Exportaktionen haben dieselbe Breite, Kontur und Schrift. Der aktuelle Zielordner steht direkt unter „Standardpfad verwenden“. [Screenshot](anleitung/exportaktionen.png)

@@ -45,6 +45,8 @@ Im Export-Reiter zeigen zwei Anzeigen getrennt an, ob PicZipTo den allgemeinen S
 
 Aktiviere **Filepicker beim Teilen aufrufen** und tippe auf **Übernehmen**. Im Editor öffnet **Teilen** das Popup. Bei **Automatisch weiterteilen** erscheint es von selbst nach der Verarbeitung. Alle vier Aktionen gelten für die gesamte Auswahl.
 
+<a href="docs/anleitung/exportaktionen.png"><img src="docs/anleitung/exportaktionen.png" width="345" alt="Exportmenü mit vier gleich breiten Schaltflächen und dem Zielordner unter Standardpfad verwenden"></a>
+
 | Aktion | Ergebnis |
 | --- | --- |
 | **Originalfotos überschreiben** | Erst nach **Ja, überschreiben** ersetzt PicZipTo die ausgewählten Originale. Android kann eine zusätzliche Freigabe verlangen. JPG kann ein JPG ersetzen, JPEG XL ein JXL. Für einen Formatwechsel oder eine schreibgeschützte Galerie-Kopie wähle einen Zielordner. |

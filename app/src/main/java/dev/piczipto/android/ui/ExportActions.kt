@@ -20,7 +20,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -34,8 +38,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-@Composable private fun DestinationPicker(label: String, current: ExportDestination,
-                                          onSelect: (ExportDestination) -> Unit, onBrowse: () -> Unit) {
+@Composable private fun DestinationPicker(current: ExportDestination, onSelect: (ExportDestination) -> Unit,
+                                          onBrowse: () -> Unit, trigger: @Composable (() -> Unit) -> Unit) {
     val context = LocalContext.current
     var expanded by remember { mutableStateOf(false) }
     var devicePicker by rememberSaveable { mutableStateOf(false) }
@@ -45,7 +49,7 @@ import java.util.Locale
         else notice = "Für die freie Geräteordnerwahl muss der Speicherzugriff in Android aktiviert sein."
     }, onUnavailable = { notice = "Die Android-Einstellungen für den Speicherzugriff sind nicht verfügbar." })
     Box {
-        TextButton(onClick = { expanded = true }) { Text(label) }
+        trigger { expanded = true }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(text = { Text("Download") }, onClick = { expanded = false; onSelect(ExportDestination.Downloads) })
             DropdownMenuItem(text = { Text("Geräteordner …") }, onClick = {
@@ -109,7 +113,9 @@ import java.util.Locale
         TextButton(onClick = requestAccess) { Text(if (allFiles) "Zugriff verwalten" else "Vollen Zugriff anfragen") }
     }
     SettingRow("Zielordner angeben") {
-        DestinationPicker("Ordner wählen", destination, ::select, { choose.launch(tree) })
+        DestinationPicker(destination, ::select, { choose.launch(tree) }) { open ->
+            TextButton(onClick = open) { Text("Ordner wählen") }
+        }
     }
     Text(directoryLabel(destination, format), style = MaterialTheme.typography.bodySmall)
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -122,6 +128,13 @@ import java.util.Locale
     }
     if (destination != ExportDestination.AppDefault) TextButton(onClick = { select(ExportDestination.AppDefault) }) { Text("App-Standard wiederherstellen") }
     if (feedback.isNotEmpty()) Text(feedback, color = MaterialTheme.colorScheme.error)
+}
+
+@Composable private fun ExportOption(label: String, onClick: () -> Unit) {
+    OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        shape = MaterialTheme.shapes.medium, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)) {
+        Text(label, textAlign = TextAlign.Center)
+    }
 }
 
 @Composable internal fun exportAction(model: EditorModel): () -> Unit {
@@ -144,24 +157,34 @@ import java.util.Locale
     val automaticMenu = model.automaticExportReady && model.message == null && pickerSequence == null
     if (dialog == "actions" || (automaticMenu && dialog.isEmpty())) {
         val destination = model.profiles.exportDestination
-        AlertDialog(onDismissRequest = {
+        Dialog(onDismissRequest = {
             dialog = ""
             if (model.automaticSession) model.clearPhoto()
-        }, title = { Text("Aktion für die Auswahl") },
-            text = { Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-                TextButton(onClick = { dialog = "overwrite" }) { Text("Originalfotos überschreiben") }
-                DestinationPicker("Ziel auswählen", destination, { selected ->
-                    dialog = ""
-                    model.saveBatch(selected)
-                }, {
-                    dialog = ""
-                    pickerSequence = model.openSequence
-                    choose.launch((destination as? ExportDestination.Tree)?.uri)
-                })
-                TextButton(onClick = { dialog = ""; model.saveBatch(destination) }) { Text("Standardpfad verwenden") }
-                Text(directoryLabel(destination, model.profile.format), Modifier.padding(start = 12.dp), style = MaterialTheme.typography.bodySmall)
-                Button(onClick = { dialog = ""; model.prepareShare() }) { Text("Teilen") }
-            } }, confirmButton = {})
+        }) {
+            Surface(shape = AlertDialogDefaults.shape, color = MaterialTheme.colorScheme.surface) {
+                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp)) {
+                    Text("Aktion für die Auswahl", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
+                    Spacer(Modifier.height(16.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ExportOption("Originalfotos überschreiben") { dialog = "overwrite" }
+                        DestinationPicker(destination, { selected ->
+                            dialog = ""
+                            model.saveBatch(selected)
+                        }, {
+                            dialog = ""
+                            pickerSequence = model.openSequence
+                            choose.launch((destination as? ExportDestination.Tree)?.uri)
+                        }) { open -> ExportOption("Ziel auswählen", open) }
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            ExportOption("Standardpfad verwenden") { dialog = ""; model.saveBatch(destination) }
+                            Text(directoryLabel(destination, model.profile.format), Modifier.fillMaxWidth(),
+                                textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall)
+                        }
+                        ExportOption("Teilen") { dialog = ""; model.prepareShare() }
+                    }
+                }
+            }
+        }
     }
     if (dialog == "overwrite" && (!model.automaticSession || model.automaticExportReady)) {
         val transition = rememberInfiniteTransition(label = "Warnung")

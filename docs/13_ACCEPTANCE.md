@@ -177,3 +177,9 @@ Gerätetests mit `./gradlew connectedDebugAndroidTest`. Der manuelle Stapelversa
 - Mit beiden Exportschaltern aktiv erschien das Vier-Aktionen-Popup nach der automatischen Verarbeitung. Android 17 übergab drei JPGs, Android 14 ein JPEG XL über **Teilen** an eine separate Empfänger-App. Auf beiden Emulatoren ließ sich die Überschreibwarnung abbrechen und anschließend im Popup weiterarbeiten.
 - Ein Instrumentierungstest änderte eines von zwei Originalen nach der Verarbeitung. Der Überschreibversuch wurde vor dem ersten Schreibzugriff abgewiesen. Nach Wiederherstellung der Quelle konnte derselbe Stapel beide Originale ersetzen. Ein weiterer Durchlauf übergab beide vorbereiteten Dateien auch nach Entfernen der Eingaben.
 - Je 29 Instrumentierungstests auf Android 14 und 17 sowie acht JVM-Tests bestanden. Der signierte Build besteht die Prüfung mit `apksigner` und `zipalign`. Der Freigabeablauf ist mit `tools/emulator_smoke.py` und den Optionen `--probe --automatic --export-menu --batch 3` wiederholbar.
+
+### Version 1.6.2
+
+- Im manuellen Exportmenü auf dem Android-17-Emulator hatten die vier Schaltflächen bei Standardschrift dieselben gemessenen Abmessungen (714 × 126 Pixel). Der Ordnerpfad stand zwischen der dritten und vierten Aktion. Zielauswahl und Überschreibwarnung ließen sich öffnen und abbrechen. [Screenshot](anleitung/exportaktionen.png)
+- Im Querformat mit 200 % Systemschrift ließ sich das Popup bis zur letzten Aktion scrollen und über „Teilen“ die Android-App-Auswahl öffnen. Auf Android 14 öffnete eine separate Empfänger-App drei JPEG-XL-Anhänge aus dem automatischen Exportmenü.
+- `./gradlew --offline assembleDebug assembleRelease assembleDebugAndroidTest testDebugUnitTest lintDebug connectedDebugAndroidTest` bestand mit acht JVM-Tests und je 29 Instrumentierungstests auf Android 14 und 17. Die signierte APK bestand die Prüfung mit `apksigner` und `zipalign`.
