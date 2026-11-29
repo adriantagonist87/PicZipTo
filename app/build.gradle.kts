@@ -9,8 +9,8 @@ android {
         applicationId = "dev.piczipto.android"
         minSdk = 29
         targetSdk = 37
-        versionCode = 11
-        versionName = "1.5.0"
+        versionCode = 12
+        versionName = "1.6.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     val keyFile = rootProject.file(".signing/piczipto.p12")

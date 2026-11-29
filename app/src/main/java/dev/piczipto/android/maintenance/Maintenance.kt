@@ -1,6 +1,7 @@
 package dev.piczipto.android.maintenance
 
 import android.content.Context
+import dev.piczipto.android.exportphoto.ExportDestination
 import android.net.Uri
 import android.util.Base64
 import android.util.JsonWriter
@@ -76,7 +77,10 @@ private fun writeJson(file: File, context: Context, profiles: List<Profile>, sto
         json.beginObject().name("schemaVersion").value(1L).name("activeProfile").value(active.name)
         json.name("automaticSharing").value(draft?.automatic ?: store.automaticSharing)
         json.name("showExportMenu").value(draft?.filepicker ?: store.showExportMenu)
-        json.name("exportTree").value(store.exportTree?.toString())
+        val target = store.exportDestination
+        json.name("exportTree").value((target as? ExportDestination.Tree)?.uri?.toString())
+        json.name("exportDeviceFolder").value((target as? ExportDestination.DeviceFolder)?.path)
+        json.name("exportDownloads").value(target == ExportDestination.Downloads)
         json.name("weeklyUpdates").value(draft?.weekly ?: store.weeklyUpdates)
         json.name("profiles").beginArray()
         for (profile in profiles) {

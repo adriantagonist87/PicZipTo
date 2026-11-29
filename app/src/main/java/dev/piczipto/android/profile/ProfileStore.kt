@@ -1,6 +1,8 @@
 package dev.piczipto.android.profile
 
 import android.content.Context
+import android.net.Uri
+import dev.piczipto.android.exportphoto.ExportDestination
 import org.json.JSONObject
 
 fun Profile.json() = JSONObject().apply {
@@ -68,9 +70,20 @@ class ProfileStore(context: Context) {
     var showExportMenu: Boolean
         get() = prefs.getBoolean("showExportMenu", false)
         set(value) { prefs.edit().putBoolean("showExportMenu", value).apply() }
-    var exportTree: android.net.Uri?
-        get() = prefs.getString("exportTree", null)?.let(android.net.Uri::parse)
-        set(value) { prefs.edit().putString("exportTree", value?.toString()).apply() }
+    var exportDestination: ExportDestination
+        get() {
+            prefs.getString("exportDeviceFolder", null)?.let { return ExportDestination.DeviceFolder(it) }
+            if (prefs.getBoolean("exportDownloads", false)) return ExportDestination.Downloads
+            val tree = prefs.getString("exportTree", null) ?: return ExportDestination.AppDefault
+            return ExportDestination.Tree(Uri.parse(tree))
+        }
+        set(value) {
+            prefs.edit()
+                .putString("exportDeviceFolder", (value as? ExportDestination.DeviceFolder)?.path)
+                .putBoolean("exportDownloads", value == ExportDestination.Downloads)
+                .putString("exportTree", (value as? ExportDestination.Tree)?.uri?.toString())
+                .apply()
+        }
     var weeklyUpdates: Boolean
         get() = prefs.getBoolean("weeklyUpdates", false)
         set(value) { prefs.edit().putBoolean("weeklyUpdates", value).apply() }

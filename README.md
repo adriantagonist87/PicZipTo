@@ -26,21 +26,29 @@ PicZipTo verkleinert und beschriftet Fotos für Dokumentation, E-Mail und Messen
 
 | Layout | Export |
 | --- | --- |
-| ![Reiter Layout mit Ausrichtung, Logobreite, Farben, Schriftgröße, Innenabstand und Deckkraft](docs/anleitung/einstellungen-layout.png) | ![Reiter Export mit automatischem Weiterteilen, EXIF-Übernahme und der Dateinamenvorschau mit Suffix](docs/anleitung/einstellungen-export.png) |
+| ![Reiter Layout mit Ausrichtung, Logobreite, Farben, Schriftgröße, Innenabstand und Deckkraft](docs/anleitung/einstellungen-layout.png) | ![Reiter Export mit aktivem Zugriff auf alle Dateien, gewähltem Zielordner und Dateinamenvorschau](docs/anleitung/einstellungen-export.png) |
 | Stelle Ecke, Farben, Schriftgröße und Innenabstand ein. Bei einem Stempel auf dem Foto bestimmt **Deckkraft** die Stärke seines Hintergrunds. | **Automatisch weiterteilen** überspringt den Editor bei Galerie-Freigaben. **EXIF mit Aufnahmezeit und GPS behalten** steuert die Metadaten in der fertigen Datei. |
 
 Unter **Export** kannst du pro Profil ein **Dateinamen-Präfix** und ein **Dateinamen-Suffix** eintragen. Beide Felder sind optional. Bei leerem Präfix und dem Suffix `_verkleinert` wird aus `IMG_1234.HEIC` der Anhang `IMG_1234_verkleinert.jpg`. Die Namensvorschau zeigt das Ergebnis. Speichern, manuelles Teilen und automatisches Weiterteilen verwenden dieselbe Benennung. Ein bereits gespeichertes Präfix wird beim Update übernommen.
 
 ### Ordner auswählen oder weiterteilen
 
-Unter **Export → Zielordner angeben** wählst du den Standardordner im Android-Ordnerwähler. Die grüne oder rote Anzeige zeigt, ob PicZipTo dort Dateien anlegen darf. Mit **Schreibrechte anfragen** kannst du den Ordner erneut freigeben.
+Unter **Einstellungen → Export** kannst du einen festen Zielordner für einzelne Fotos und ganze Stapel angeben. Vorhandene Dateien mit gleichem Namen bleiben beim Speichern erhalten.
+
+| Gewünschtes Ziel | Auswahl |
+| --- | --- |
+| Öffentlicher Download-Hauptordner | **Ordner wählen → Download**. Für neue JPG- und JPEG-XL-Dateien genügt die Android-Downloads-Sammlung. |
+| Hauptverzeichnis des Gerätespeichers, Unterordner oder beschreibbare Speicherkarte | **Vollen Zugriff anfragen** antippen und den Zugriff in Android aktivieren. Zurück in PicZipTo **Ordner wählen → Geräteordner …** öffnen, zum Ziel navigieren und **Diesen Ordner verwenden** antippen. |
+| Einzelne Ordnerfreigabe oder externer Dokumentanbieter | **Ordner wählen → Anderer Ordner …** öffnet den Android-Ordnerwähler. Eine bestehende Ordnerfreigabe lässt sich über **Schreibrechte anfragen** erneuern. |
+
+Im Export-Reiter zeigen zwei Anzeigen getrennt an, ob PicZipTo den allgemeinen Speicherzugriff hat und ob das gewählte Ziel beschreibbar ist. Über **Zugriff verwalten** lässt sich die Freigabe wieder entziehen. Seit Android 11 bleibt die Ordnerwahl im Systemdialog auch bei vollem Zugriff eingeschränkt. Für die Speicherwurzel deshalb **Geräteordner …** verwenden. Android schützt weiterhin private App- und Systemverzeichnisse. [Android-Speicherfreigabe](https://developer.android.com/training/data-storage/manage-all-files)
 
 Aktiviere **Filepicker beim Teilen aufrufen** und tippe auf **Übernehmen**. Wenn du anschließend im Editor auf **Teilen** tippst, gelten die vier Aktionen jeweils für die ganze Auswahl.
 
 | Aktion | Ergebnis |
 | --- | --- |
 | **Originalfotos überschreiben** | Erst nach **Ja, überschreiben** ersetzt PicZipTo die ausgewählten Originale. Android kann eine zusätzliche Freigabe verlangen. JPG kann ein JPG ersetzen, JPEG XL ein JXL. Für einen Formatwechsel oder eine schreibgeschützte Galerie-Kopie wähle einen Zielordner. |
-| **Ziel auswählen** | Öffnet den Android-Ordnerwähler und speichert einmalig in diesem Ordner. |
+| **Ziel auswählen** | Speichert die gesamte Auswahl einmalig in **Download**, einem **Geräteordner** oder einem über den Android-Ordnerwähler freigegebenen Ziel. |
 | **Standardpfad verwenden** | Speichert sofort im Pfad, der unter dem Button steht. |
 | **Teilen** | Öffnet die Android-App-Auswahl mit allen bearbeiteten Bildern. |
 

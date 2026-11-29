@@ -135,3 +135,7 @@ AVIF und seine nativen Abhängigkeiten wurden entfernt. Bestehende AVIF-Profile 
 ### Version 1.5.0
 
 Vier Exportaktionen für Stapel, dauerhafte Zielordnerfreigabe, wöchentliche oder manuelle Prüfung auf stabile GitHub-Releases und JSON-Sicherung der Einstellungen. [Anleitung](../README.md#ordner-auswählen-oder-weiterteilen)
+
+### Version 1.6.0
+
+Optionalen Android-Speicherzugriff erteilen oder entziehen, das Hauptverzeichnis und Unterordner im Geräteordnerwähler auswählen und Fotos einzeln oder im Stapel speichern. Die Downloads-Sammlung und einzeln freigegebene Dokumentordner sind weiterhin eigenständige Exportziele. [Anleitung](../README.md#ordner-auswählen-oder-weiterteilen)

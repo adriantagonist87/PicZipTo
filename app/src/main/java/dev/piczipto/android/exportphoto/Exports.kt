@@ -15,23 +15,26 @@ class ExportProvider : FileProvider() {
     override fun getType(uri: Uri): String? = PhotoFormat.fromName(uri.lastPathSegment.orEmpty())?.mime ?: super.getType(uri)
 }
 
-fun saveImage(context: Context, file: File): Uri {
+fun saveImage(context: Context, file: File, downloadRoot: Boolean = false): Uri {
     val resolver = context.contentResolver
     val format = requireNotNull(PhotoFormat.fromName(file.name))
     val values = ContentValues().apply {
         put(MediaStore.Images.Media.DISPLAY_NAME, file.name)
         put(MediaStore.Images.Media.MIME_TYPE, format.mime)
-        put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/PicZipTo")
+        put(MediaStore.Images.Media.RELATIVE_PATH, if (downloadRoot) android.os.Environment.DIRECTORY_DOWNLOADS else "Pictures/PicZipTo")
         put(MediaStore.Images.Media.IS_PENDING, 1)
     }
-    val uri = try {
+    val row = if (downloadRoot) {
+        resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+    } else try {
         resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
     } catch (unsupported: IllegalArgumentException) {
         // Older media providers reject new image MIME types in the Images collection.
         if (format == PhotoFormat.JPEG) throw unsupported
         values.put(MediaStore.Images.Media.RELATIVE_PATH, "Download/PicZipTo")
         resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-    } ?: error("Speichern fehlgeschlagen.")
+    }
+    val uri = row ?: error("Speichern fehlgeschlagen.")
     try {
         checkNotNull(resolver.openOutputStream(uri)).use { out -> file.inputStream().use { it.copyTo(out) } }
         values.clear()

@@ -19,6 +19,82 @@ class StorageAndUpdatesTest {
     private val app = inst.targetContext.applicationContext as Application
     private fun fixture(name: String) = inst.context.assets.open(name).use { it.readBytes() }
 
+    @Test fun downloadRootStoresJpgAndJxlWithoutReplacingExistingFiles() {
+        val images = app.contentResolver
+        val rows = mutableListOf<android.net.Uri>()
+        val jpeg = File.createTempFile("PicZipTo-QA-", ".jpg", app.cacheDir)
+        val jxl = File(app.cacheDir, jpeg.nameWithoutExtension + ".jxl")
+        try {
+            jpeg.writeBytes(fixture("label.jpg"))
+            val bitmap = android.graphics.BitmapFactory.decodeFile(jpeg.path)
+            try { dev.piczipto.android.processing.codec.JpegXl.encode(bitmap, jxl, 80, 3, null) }
+            finally { bitmap.recycle() }
+            val firstBytes = jpeg.readBytes()
+            for (file in listOf(jpeg, jxl, jpeg)) {
+                if (rows.size == 2) jpeg.writeBytes(fixture("label-gps.jpg"))
+                val uri = saveInDirectory(app, file, ExportDestination.Downloads)
+                rows.add(uri)
+                assertArrayEquals(file.readBytes(), images.openInputStream(uri)!!.use { it.readBytes() })
+                images.query(uri, arrayOf("relative_path", "_display_name", "is_pending"), null, null, null)!!.use {
+                    assertTrue(it.moveToFirst())
+                    assertEquals("Download/", it.getString(0))
+                    assertTrue(it.getString(1).endsWith("." + file.extension))
+                    assertEquals(0, it.getInt(2))
+                }
+            }
+            assertEquals(3, rows.distinct().size)
+            assertArrayEquals(firstBytes, images.openInputStream(rows.first())!!.use { it.readBytes() })
+        } finally { rows.forEach { images.delete(it, null, null) }; jpeg.delete(); jxl.delete() }
+    }
+
+    @Test fun downloadPreferencePreservesLegacyDirectoryAndIsBackedUp() {
+        val store = ProfileStore(app)
+        val previous = store.exportDestination
+        val prefs = app.getSharedPreferences("profiles-v1", 0)
+        val legacy = android.net.Uri.parse("content://com.android.externalstorage.documents/tree/primary%3APictures")
+        val dst = File.createTempFile("settings-", ".json", File(app.cacheDir, "exports").apply { mkdirs() })
+        try {
+            prefs.edit().remove("exportDownloads").remove("exportDeviceFolder").putString("exportTree", legacy.toString()).apply()
+            assertEquals(ExportDestination.Tree(legacy), ProfileStore(app).exportDestination)
+            store.exportDestination = ExportDestination.Downloads
+            assertEquals(ExportDestination.Downloads, ProfileStore(app).exportDestination)
+            writeSettingsBackup(app, FileProvider.getUriForFile(app, app.packageName + ".exports", dst))
+            val json = JSONObject(dst.readText())
+            assertTrue(json.getBoolean("exportDownloads"))
+            assertTrue(json.isNull("exportTree"))
+            val deviceFolder = ExportDestination.DeviceFolder(android.os.Environment.getExternalStorageDirectory().path)
+            store.exportDestination = deviceFolder
+            assertEquals(deviceFolder, ProfileStore(app).exportDestination)
+            writeSettingsBackup(app, FileProvider.getUriForFile(app, app.packageName + ".exports", dst))
+            val deviceBackup = JSONObject(dst.readText())
+            assertEquals(deviceFolder.path, deviceBackup.getString("exportDeviceFolder"))
+            assertFalse(deviceBackup.getBoolean("exportDownloads"))
+            assertTrue(deviceBackup.isNull("exportTree"))
+            store.exportDestination = ExportDestination.AppDefault
+            assertEquals(ExportDestination.AppDefault, ProfileStore(app).exportDestination)
+        } finally { store.exportDestination = previous; dst.delete() }
+    }
+
+    @Test fun directFolderPublishesCompleteFilesWithUniqueNames() {
+        val dir = java.nio.file.Files.createTempDirectory(app.cacheDir.toPath(), "device-export-").toFile()
+        val source = File.createTempFile("test-", ".jpg", app.cacheDir)
+        try {
+            val original = File(dir, source.name).apply { writeText("vorhanden") }
+            val files = listOf("label.jpg", "label-gps.jpg").map { name ->
+                source.writeBytes(fixture(name))
+                publishDeviceFile(source, dir, PhotoFormat.JPEG)
+            }
+            assertEquals(2, files.distinct().size)
+            assertArrayEquals(fixture("label.jpg"), files[0].readBytes())
+            assertArrayEquals(fixture("label-gps.jpg"), files[1].readBytes())
+            assertEquals("vorhanden", original.readText())
+            source.delete()
+            assertThrows(java.io.IOException::class.java) { publishDeviceFile(source, dir, PhotoFormat.JPEG) }
+            assertEquals(3, dir.listFiles()!!.size)
+            assertNull(deviceDirectory(app, app.cacheDir.path))
+        } finally { dir.deleteRecursively(); source.delete() }
+    }
+
     @Test fun inPlaceBatchChecksAllInputsAndWritesExactOutput() {
         val folder = File.createTempFile("qa-original-", ".jpg", app.cacheDir)
         val valid = fixture("label-gps.jpg")

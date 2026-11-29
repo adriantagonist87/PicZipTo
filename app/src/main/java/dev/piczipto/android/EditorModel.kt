@@ -251,14 +251,14 @@ class EditorModel(private val app: Application, private val saved: SavedStateHan
         startBatch(current)
     }
 
-    fun saveBatch(tree: Uri?, overwrite: Boolean = false) {
+    fun saveBatch(destination: ExportDestination = ExportDestination.AppDefault, overwrite: Boolean = false) {
         val current = result?.file ?: return
         if (busy || saving || batchPosition != null || awaitingConsent) return
         requestedOriginals.clear()
-        startBatch(current, save = true, tree = tree, overwrite = overwrite)
+        startBatch(current, save = true, destination = destination, overwrite = overwrite)
     }
 
-    private fun startBatch(current: File? = null, save: Boolean = false, tree: Uri? = null, overwrite: Boolean = false) {
+    private fun startBatch(current: File? = null, save: Boolean = false, destination: ExportDestination = ExportDestination.AppDefault, overwrite: Boolean = false) {
         val inputs = selection.toList()
         val previewSource = photo?.file
         val previewIndex = selectionIndex
@@ -313,7 +313,7 @@ class EditorModel(private val app: Application, private val saved: SavedStateHan
                             files.forEachIndexed { i, file ->
                                 position = i + 1
                                 batchPosition = position
-                                withContext(worker) { saveInDirectory(app, file, tree) }
+                                withContext(worker) { saveInDirectory(app, file, destination) }
                                 count++
                             }
                             message = if (count == 1) "Ein Bild im Zielordner gespeichert." else "$count Bilder im Zielordner gespeichert."
@@ -402,12 +402,12 @@ class EditorModel(private val app: Application, private val saved: SavedStateHan
         savingFile = file
         viewModelScope.launch {
             try {
-                val folder = profiles.exportTree
+                val folder = profiles.exportDestination
                 val uri = withContext(Dispatchers.IO) { saveInDirectory(app, file, folder) }
                 val directory = if (uri.pathSegments.contains("downloads")) "Download" else "Pictures"
-                val place = folder?.let { directoryLabel(it, profile.format) } ?: "$directory/PicZipTo"
+                val place = if (folder == ExportDestination.AppDefault) "$directory/PicZipTo" else directoryLabel(folder, profile.format)
                 message = "${PhotoFormat.fromName(file.name)?.title} in $place gespeichert."
-            } catch (_: Exception) { message = "Speichern fehlgeschlagen. Bitte freien Speicher prüfen." }
+            } catch (_: Exception) { message = "Speichern fehlgeschlagen. Bitte Schreibrechte und freien Speicher prüfen." }
             finally { saving = false; savingFile = null }
         }
     }

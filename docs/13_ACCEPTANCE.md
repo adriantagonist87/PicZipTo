@@ -164,3 +164,10 @@ Die vier Einstellungsreiter und der Side-by-Side-Vergleich stammen aus der signi
 - Die signierte Version meldete bei der manuellen Suche den aktuellen Stand. Ein Android-14-Prüfbuild mit älterer Versionsangabe startete den Browser nach dem wöchentlichen Abgleich mit dem echten GitHub-Endpunkt. Ein erneuter Kaltstart innerhalb der Woche übersprang die Anfrage, die manuelle Suche öffnete den Browser wieder.
 
 Gerätetests mit `./gradlew connectedDebugAndroidTest`. Der manuelle Stapelversand ist im Testemulator mit `tools/emulator_smoke.py`, synthetischem JPG und `--format 'JPEG XL' --probe --batch 3 --export-menu` wiederholbar.
+
+### Version 1.6.0
+
+- Auf Android 17 wurde der Sonderzugriff im Android-Systemdialog einmal abgelehnt, anschließend erteilt und später entzogen. Der Export-Reiter zeigte die jeweiligen Zustände an. Nach dem Entzug meldete auch der als Ziel gespeicherte Geräteordner fehlendes Schreibrecht.
+- In der signierten App ließ sich die Wurzel des gemeinsamen Gerätespeichers als Standardordner auswählen. Zwei Exporte derselben drei JPGs ergaben sechs vollständige Dateien. Die Prüfsummen beider Stapel stimmten paarweise überein. Ein einmalig ausgewählter Unterordner erhielt ebenfalls alle drei Bilder. Nach dem Neustart landete ein Einzelbild wieder im zuvor festgelegten Hauptverzeichnis.
+- In der Downloads-Sammlung wurden JPG und JPEG XL ohne Sonderzugriff mit den erwarteten Bytes gespeichert. Die Tests prüfen außerdem Namenskollisionen, Fehler beim Kopieren sowie die Übernahme vorhandener Ordnerfreigaben und die Sicherung des gewählten Pfads in der JSON-Datei.
+- Je 28 Instrumentierungstests bestanden auf ARM64-Emulatoren mit Android 14 und 17. Acht JVM-Tests, Release-Build und Lint bestanden. `apksigner verify` bestätigte das Release-Zertifikat, `zipalign -c -P 16 4` die Ausrichtung der APK.

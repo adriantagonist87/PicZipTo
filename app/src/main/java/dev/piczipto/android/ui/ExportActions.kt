@@ -34,16 +34,53 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+@Composable private fun DestinationPicker(label: String, current: ExportDestination,
+                                          onSelect: (ExportDestination) -> Unit, onBrowse: () -> Unit) {
+    val context = LocalContext.current
+    var expanded by remember { mutableStateOf(false) }
+    var devicePicker by rememberSaveable { mutableStateOf(false) }
+    var notice by rememberSaveable { mutableStateOf("") }
+    val requestAccess = rememberStorageRequest(onReturn = {
+        if (hasDeviceStorageAccess(context)) devicePicker = true
+        else notice = "Für die freie Geräteordnerwahl muss der Speicherzugriff in Android aktiviert sein."
+    }, onUnavailable = { notice = "Die Android-Einstellungen für den Speicherzugriff sind nicht verfügbar." })
+    Box {
+        TextButton(onClick = { expanded = true }) { Text(label) }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(text = { Text("Download") }, onClick = { expanded = false; onSelect(ExportDestination.Downloads) })
+            DropdownMenuItem(text = { Text("Geräteordner …") }, onClick = {
+                expanded = false
+                if (hasDeviceStorageAccess(context)) devicePicker = true else requestAccess()
+            })
+            DropdownMenuItem(text = { Text("Anderer Ordner …") }, onClick = { expanded = false; onBrowse() })
+        }
+    }
+    if (devicePicker) DeviceFolderPicker((current as? ExportDestination.DeviceFolder)?.path, {
+        devicePicker = false
+        onSelect(it)
+    }, { devicePicker = false })
+    if (notice.isNotEmpty()) AlertDialog(onDismissRequest = { notice = "" }, text = { Text(notice) },
+        confirmButton = { TextButton(onClick = { notice = "" }) { Text("Schließen") } })
+}
+
 @Composable internal fun ExportDirectory(model: EditorModel, format: PhotoFormat) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
-    var tree by remember { mutableStateOf(model.profiles.exportTree) }
+    var destination by remember { mutableStateOf(model.profiles.exportDestination) }
+    val tree = (destination as? ExportDestination.Tree)?.uri
     var refresh by remember { mutableIntStateOf(0) }
     var feedback by remember { mutableStateOf("") }
-    val canWrite by produceState<Boolean?>(null, tree, refresh) {
-        val selected = tree
-        value = if (selected == null) Environment.getExternalStorageState() == Environment.MEDIA_MOUNTED
-            else withContext(Dispatchers.IO) { writableDirectory(context, selected) }
+    val allFiles = remember(refresh) { hasDeviceStorageAccess(context) }
+    val requestAccess = rememberStorageRequest({ refresh++ }, { feedback = "Die Systemeinstellungen für den Speicherzugriff fehlen." })
+    val canWrite by produceState<Boolean?>(null, destination, refresh) {
+        val selected = destination
+        value = withContext(Dispatchers.IO) {
+            when (selected) {
+                is ExportDestination.DeviceFolder -> deviceDirectory(context, selected.path)?.canWrite() == true
+                is ExportDestination.Tree -> writableDirectory(context, selected.uri)
+                else -> Environment.getExternalStorageState() == Environment.MEDIA_MOUNTED
+            }
+        }
     }
     DisposableEffect(owner) {
         val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_RESUME) refresh++ }
@@ -51,29 +88,39 @@ import java.util.Locale
         onDispose { owner.lifecycle.removeObserver(observer) }
     }
     val rw = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-    fun select(uri: Uri?) {
+    fun select(newTarget: ExportDestination) {
         val previous = tree
-        model.profiles.exportTree = uri
-        tree = uri
+        model.profiles.exportDestination = newTarget
+        destination = newTarget
         feedback = ""
         refresh++
-        if (previous != null && previous != uri) runCatching { context.contentResolver.releasePersistableUriPermission(previous, rw) }
+        if (previous != null && previous != (newTarget as? ExportDestination.Tree)?.uri) runCatching { context.contentResolver.releasePersistableUriPermission(previous, rw) }
     }
     val choose = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) try {
             context.contentResolver.takePersistableUriPermission(uri, rw)
-            select(uri)
+            select(ExportDestination.Tree(uri))
         } catch (_: SecurityException) { feedback = "Der Anbieter hat keine dauerhafte Schreibfreigabe erteilt." }
     }
-    SettingRow("Zielordner angeben") { TextButton(onClick = { choose.launch(tree) }) { Text("Ordner wählen") } }
-    Text(directoryLabel(tree, format), style = MaterialTheme.typography.bodySmall)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(if (allFiles) "● Zugriff auf alle Dateien aktiv" else "● Zugriff auf alle Dateien aus",
+            Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
+            color = if (allFiles) Color(0xff17643c) else MaterialTheme.colorScheme.error)
+        TextButton(onClick = requestAccess) { Text(if (allFiles) "Zugriff verwalten" else "Vollen Zugriff anfragen") }
+    }
+    SettingRow("Zielordner angeben") {
+        DestinationPicker("Ordner wählen", destination, ::select, { choose.launch(tree) })
+    }
+    Text(directoryLabel(destination, format), style = MaterialTheme.typography.bodySmall)
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(when (canWrite) { true -> "● Schreibrecht aktiv"; false -> "● Schreibrecht fehlt"; null -> "Schreibrecht wird geprüft" },
             Modifier.weight(1f), color = if (canWrite == false) MaterialTheme.colorScheme.error else Color(0xff17643c),
             style = MaterialTheme.typography.bodyMedium)
-        TextButton(onClick = { choose.launch(tree) }) { Text("Schreibrechte anfragen") }
+        if (tree != null) TextButton(onClick = { choose.launch(tree) }) { Text("Schreibrechte anfragen") }
+        else if (destination is ExportDestination.DeviceFolder && !allFiles)
+            TextButton(onClick = requestAccess) { Text("Schreibrechte anfragen") }
     }
-    if (tree != null) TextButton(onClick = { select(null) }) { Text("App-Standard wiederherstellen") }
+    if (destination != ExportDestination.AppDefault) TextButton(onClick = { select(ExportDestination.AppDefault) }) { Text("App-Standard wiederherstellen") }
     if (feedback.isNotEmpty()) Text(feedback, color = MaterialTheme.colorScheme.error)
 }
 
@@ -81,7 +128,7 @@ import java.util.Locale
     var dialog by rememberSaveable(model.openSequence) { mutableStateOf("") }
     var pickerSequence by rememberSaveable { mutableStateOf<Int?>(null) }
     val choose = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null && pickerSequence == model.openSequence) model.saveBatch(uri)
+        if (uri != null && pickerSequence == model.openSequence) model.saveBatch(ExportDestination.Tree(uri))
         pickerSequence = null
     }
     val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
@@ -95,13 +142,20 @@ import java.util.Locale
         } catch (_: Exception) { model.finishConsent(false) }
     }
     if (dialog == "actions") {
-        val tree = model.profiles.exportTree
+        val destination = model.profiles.exportDestination
         AlertDialog(onDismissRequest = { dialog = "" }, title = { Text("Aktion für die Auswahl") },
             text = { Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
                 TextButton(onClick = { dialog = "overwrite" }) { Text("Originalfotos überschreiben") }
-                TextButton(onClick = { dialog = ""; pickerSequence = model.openSequence; choose.launch(tree) }) { Text("Ziel auswählen") }
-                TextButton(onClick = { dialog = ""; model.saveBatch(tree) }) { Text("Standardpfad verwenden") }
-                Text(directoryLabel(tree, model.profile.format), Modifier.padding(start = 12.dp), style = MaterialTheme.typography.bodySmall)
+                DestinationPicker("Ziel auswählen", destination, { selected ->
+                    dialog = ""
+                    model.saveBatch(selected)
+                }, {
+                    dialog = ""
+                    pickerSequence = model.openSequence
+                    choose.launch((destination as? ExportDestination.Tree)?.uri)
+                })
+                TextButton(onClick = { dialog = ""; model.saveBatch(destination) }) { Text("Standardpfad verwenden") }
+                Text(directoryLabel(destination, model.profile.format), Modifier.padding(start = 12.dp), style = MaterialTheme.typography.bodySmall)
                 Button(onClick = { dialog = ""; model.prepareShare() }) { Text("Teilen") }
             } }, confirmButton = {})
     }
@@ -113,7 +167,7 @@ import java.util.Locale
             title = { Text("Originalfotos überschreiben?") },
             text = { Text(if (model.selectionSize == 1) "Das bearbeitete Bild ersetzt das Original dauerhaft. Name und Dateiformat bleiben erhalten."
                 else "Die bearbeiteten Bilder ersetzen ${model.selectionSize} Originaldateien dauerhaft. Namen und Dateiformate bleiben erhalten.") },
-            confirmButton = { TextButton(onClick = { dialog = ""; model.saveBatch(null, overwrite = true) }) { Text("Ja, überschreiben") } },
+            confirmButton = { TextButton(onClick = { dialog = ""; model.saveBatch(overwrite = true) }) { Text("Ja, überschreiben") } },
             dismissButton = { TextButton(onClick = { dialog = "" }) { Text("Abbrechen") } })
     }
     return { if (model.profiles.showExportMenu) dialog = "actions" else model.prepareShare() }
@@ -144,7 +198,7 @@ import java.util.Locale
         val recover = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
             if (tree != null) scope.launch {
                 val ok = withContext(Dispatchers.IO) {
-                    runCatching { backups.forEach { saveInDirectory(context, it, tree) } }.isSuccess
+                    runCatching { backups.forEach { saveInDirectory(context, it, ExportDestination.Tree(tree)) } }.isSuccess
                 }
                 recoveryMessage = if (ok) "Originalkopien gesichert." else "Sicherung der Originalkopien fehlgeschlagen."
                 if (ok) { backups.forEach { it.delete() }; backups = emptyList() }
